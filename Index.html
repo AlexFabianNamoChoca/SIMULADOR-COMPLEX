@@ -1,0 +1,1903 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulador de Examen Aduanero</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .question-container {
+            animation: fadeIn 0.5s ease-in-out;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .option-button {
+            transition: all 0.3s ease;
+        }
+        
+        .option-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+        }
+        
+        .correct-answer {
+            background: linear-gradient(135deg, #10b981, #059669);
+            border-color: #10b981;
+        }
+        
+        .incorrect-answer {
+            background: linear-gradient(135deg, #ef4444, #dc2626);
+            border-color: #ef4444;
+        }
+        
+        .disabled-option {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+        
+        .progress-bar {
+            transition: width 0.3s ease;
+        }
+        
+        .result-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        
+        .exam-header {
+            background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+        }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen">
+    <!-- Header -->
+    <div class="exam-header text-white p-6 shadow-lg">
+        <div class="max-w-4xl mx-auto">
+            <h1 class="text-3xl font-bold text-center mb-2">Simulador de Examen Aduanero</h1>
+            <p class="text-center text-blue-100">Responde cada pregunta y presiona continuar para avanzar</p>
+        </div>
+    </div>
+
+    <!-- Progress Bar -->
+    <div class="max-w-4xl mx-auto mt-6 px-6">
+        <div class="bg-gray-200 rounded-full h-3 shadow-inner">
+            <div id="progressBar" class="progress-bar bg-gradient-to-r from-green-400 to-blue-500 h-3 rounded-full" style="width: 0%"></div>
+        </div>
+        <div class="flex justify-between mt-2 text-sm text-gray-600">
+            <span>Pregunta <span id="currentQuestion">1</span> de <span id="totalQuestions"></span></span>
+            <span>Progreso: <span id="progressPercent">0</span>%</span>
+        </div>
+    </div>
+
+    <!-- Main Container -->
+    <div class="max-w-4xl mx-auto p-6">
+        <!-- Question Container -->
+        <div id="questionContainer" class="question-container bg-white rounded-xl shadow-lg p-8 mb-6">
+            <div class="mb-6">
+                <img id="questionImage" src="https://storage.googleapis.com/workspace-0f70711f-8b4e-4d94-86f1-2a93ccde5887/image/1531de2f-0c5b-4ba2-99bf-e34ea6ad9cbc.png" alt="Ilustración educativa relacionada con la pregunta del examen, mostrando conceptos académicos y elementos de aprendizaje" class="w-full h-48 object-cover rounded-lg mb-4" style="display: none;">
+            </div>
+            
+            <h2 id="questionTitle" class="text-2xl font-bold text-gray-800 mb-6">Cargando pregunta...</h2>
+            
+            <div id="optionsContainer" class="space-y-4">
+                <!-- Options will be inserted here -->
+            </div>
+            
+            <div id="feedbackContainer" class="mt-6 p-4 rounded-lg" style="display: none;">
+                <p id="feedbackText" class="font-medium"></p>
+                <p id="explanationText" class="mt-2 text-sm"></p>
+            </div>
+            
+            <div class="mt-8 flex justify-center">
+                <button id="continueBtn" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-8 rounded-lg disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-300 transform hover:scale-105" disabled>
+                    Continuar
+                </button>
+            </div>
+        </div>
+
+        <!-- Results Container -->
+        <div id="resultsContainer" class="result-card text-white rounded-xl shadow-lg p-8" style="display: none;">
+            <div class="text-center">
+                <div class="mb-6">
+                    <img src="https://storage.googleapis.com/workspace-0f70711f-8b4e-4d94-86f1-2a93ccde5887/image/4c1d46cd-8d9f-4e5d-9d18-34eab5d7f55e.png" alt="Certificado de finalización del examen con elementos decorativos y símbolos de logro académico" class="w-32 h-32 mx-auto rounded-full border-4 border-white shadow-lg">
+                </div>
+                <h2 class="text-3xl font-bold mb-4">¡Examen Completado!</h2>
+                <div class="bg-white bg-opacity-20 rounded-lg p-6 mb-6">
+                    <p class="text-xl mb-2">Tu puntuación:</p>
+                    <p id="finalScore" class="text-4xl font-bold">0/0</p>
+                    <p id="finalPercentage" class="text-lg mt-2">0%</p>
+                </div>
+                <div id="performanceMessage" class="mb-6">
+                    <p class="text-lg"></p>
+                </div>
+                <button onclick="restartExam()" class="bg-white text-purple-600 font-bold py-3 px-8 rounded-lg hover:bg-gray-100 transition-all duration-300">
+                    Reiniciar Examen
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const questions = [
+            {
+                question: "¿Qué se entiende por “Calificación de Origen”?",
+                options: [
+                    "El proceso (criterios o condiciones) de determinar si una mercancía es originaria o no.",
+                    "El análisis de las condiciones de transporte de una mercancía.",
+                    "La evaluación del criterio de la calidad de una mercancía.",
+                    "La verificación de la cantidad de una mercancía."
+                ],
+                correct: 0,
+                explanation: "La Calificación de Origen se refiere al proceso de determinar si una mercancía cumple con los criterios o condiciones para ser considerada originaria de un país o región específica."
+            },
+            {
+                question: "¿Cuántos criterios básicos existen para la calificación de origen?",
+                options: [
+                    "1",
+                    "2",
+                    "3",
+                    "4"
+                ],
+                correct: 2,
+                explanation: "Existen 3 criterios básicos para la calificación de origen: obtención total, producción integral y transformación sustancial."
+            },
+            {
+                question: "¿Qué significa el “Criterio de obtención total”?",
+                options: [
+                    "Que la mercancía se obtiene en su totalidad en el territorio de uno o más países partes del tratado.",
+                    "Que la mercancía se obtiene parcialmente en el territorio de uno o más países partes del tratado.",
+                    "Que la mercancía se obtiene en su totalidad fuera del territorio de los países partes del tratado.",
+                    "Que la mercancía se obtiene parcialmente fuera del territorio de los países partes del tratado."
+                ],
+                correct: 0,
+                explanation: "El Criterio de obtención total implica que la mercancía ha sido obtenida o producida completamente dentro del territorio de los países miembros de un tratado."
+            },
+            {
+                question: "¿Cuál es el “Criterio de producción integral”?",
+                options: [
+                    "Se refiere a la producción de una mercancía utilizando materiales importados de otros países.",
+                    "Se refiere a la producción de una mercancía utilizando solo materiales originarios de los países partes del tratado.",
+                    "Se refiere a la producción de una mercancía utilizando materiales de cualquier origen.",
+                    "Se refiere a la producción de una mercancía utilizando solo materiales no originarios."
+                ],
+                correct: 1,
+                explanation: "El Criterio de producción integral se aplica cuando una mercancía se produce utilizando exclusivamente materiales que ya son considerados originarios de los países partes del tratado."
+            },
+            {
+                question: "¿Qué implica el “Criterio de transformación sustancial”?",
+                options: [
+                    "Que la mercancía ha sufrido una transformación tal que su naturaleza arancelaria cambia.",
+                    "Que la mercancía ha sufrido una transformación mínima en su proceso de producción.",
+                    "Que la mercancía ha sido ensamblada con materiales de diferentes orígenes.",
+                    "Que la mercancía ha sido producida en pequeñas cantidades."
+                ],
+                correct: 0,
+                explanation: "La transformación sustancial implica que el proceso productivo ha alterado significativamente la mercancía, resultando en un cambio en su clasificación arancelaria."
+            },
+            {
+                question: "¿En qué casos se aplica el “Criterio de valor del contenido regional”?",
+                options: [
+                    "En productos textiles y confecciones.",
+                    "En productos agropecuarios y pesqueros.",
+                    "En productos frescos y alimentos.",
+                    "En productos electrónicos y tecnológicos."
+                ],
+                correct: 0,
+                explanation: "El Criterio de valor del contenido regional se aplica comúnmente en sectores como el textil y las confecciones para determinar el origen."
+            },
+            {
+                question: "¿Qué busca determinar el “Criterio de cambio de clasificación arancelaria”?",
+                options: [
+                    "Si los insumos no originarios representan menos del 7% del valor total del producto.",
+                    "Si los insumos no originarios han sufrido una transformación que cambia su clasificación arancelaria.",
+                    "Si los insumos no originarios han sido importados de países no miembros del tratado.",
+                    "Si los insumos no originarios han sido utilizados en la producción integral de la mercancía."
+                ],
+                correct: 1,
+                explanation: "Este criterio busca verificar si los insumos no originarios han sido sometidos a un proceso de transformación que resulta en un cambio de su clasificación arancelaria, indicando una transformación sustancial."
+            },
+            {
+                question: "¿Qué es el criterio de obtención total en lo referente a la calificación de origen?",
+                options: [
+                    "Un criterio utilizado para determinar el origen de ciertos bienes.",
+                    "Un criterio utilizado para determinar el destino de ciertos bienes.",
+                    "Un criterio utilizado para determinar el valor de ciertos bienes.",
+                    "Un criterio utilizado para determinar la calidad de ciertos bienes."
+                ],
+                correct: 0,
+                explanation: "El criterio de obtención total es fundamental para establecer el origen de las mercancías, especialmente aquellas que se obtienen directamente de la naturaleza."
+            },
+            {
+                question: "Los productos básicos, que en general no han sido sometidos a procesos industriales que transformen sus características, están relacionados con la calificación de origen bajo el criterio de …",
+                options: [
+                    "Obtención total (mercancías totalmente obtenidas)",
+                    "Producción integral (mercancías íntegramente producidas)",
+                    "Transformación sustancial",
+                    "Ningunas de las anteriores"
+                ],
+                correct: 0,
+                explanation: "Los productos básicos sin transformación industrial significativa se clasifican bajo el criterio de obtención total."
+            },
+            {
+                question: "¿Qué tipo de bienes se consideran totalmente obtenidos en el territorio de un país o de los países miembros de cada uno de ellos?",
+                options: [
+                    "Productos del reino vegetal recolectados o cosechados.",
+                    "Animales vivos nacidos y criados en el territorio de los países miembros del Acuerdo",
+                    "Animales obtenidos en el territorio de los países miembros del Acuerdo mediante la caza, la pesca o la captura con trampas.",
+                    "Todos los anteriores"
+                ],
+                correct: 3,
+                explanation: "Todos los ejemplos mencionados (productos vegetales, animales nacidos y criados, y animales obtenidos por caza/pesca) son considerados totalmente obtenidos."
+            },
+            {
+                question: "¿Qué tipo de bienes se consideran totalmente obtenidos en el territorio de un país o de los países miembros de cada uno de ellos?",
+                options: [
+                    "Todas aquellas mercancías extraídas del suelo o subsuelo.",
+                    "Productos obtenidos de animales vivos nacidos y criados o cazados, pescados o atrapados en el territorio de los países miembros",
+                    "Desechos y desperdicios derivados de operaciones de fabricación y mercancías usadas, utilizadas para recuperación de materias primas.",
+                    "Todos los anteriores"
+                ],
+                correct: 3,
+                explanation: "Las mercancías extraídas del suelo/subsuelo, productos de animales vivos y desechos/desperdicios recuperados son considerados totalmente obtenidos."
+            },
+            {
+                question: "¿Qué es el término “recolectados” dentro de la terminología utilizada para identificar a las mercancías totalmente obtenidas?",
+                options: [
+                    "Se refiere a la apropiación de plantas o partes de plantas en cuyo crecimiento no hubo intervención humana.",
+                    "Se aplica a aquellos casos en los cuales la producción tuvo lugar con intervención humana a través de los ciclos de siembra y cosecha.",
+                    "Se refiere a la apropiación de animales vivos nacidos y criados en el territorio de los países miembros del Acuerdo.",
+                    "Se aplica a aquellos casos en los cuales la producción tuvo lugar con intervención humana a través de la caza, la pesca o la captura con trampas."
+                ],
+                correct: 0,
+                explanation: "El término 'recolectados' se aplica a productos vegetales cuyo crecimiento fue natural, sin intervención humana."
+            },
+            {
+                question: "¿Qué es el término “cosechados” dentro de la terminología utilizada para identificar a las mercancías totalmente obtenidas?",
+                options: [
+                    "Se refiere a la apropiación de plantas o partes de plantas en cuyo crecimiento no hubo intervención humana.",
+                    "Se aplica a aquellos casos en los cuales la producción tuvo lugar con intervención humana a través de los ciclos de siembra y cosecha.",
+                    "Se refiere a la apropiación de animales vivos nacidos y criados en el territorio de los países miembros del Acuerdo.",
+                    "Se aplica a aquellos casos en los cuales la producción tuvo lugar con intervención humana a través de la caza, la pesca o la captura con trampas."
+                ],
+                correct: 1,
+                explanation: "El término 'cosechados' se refiere a productos vegetales cuya producción implicó intervención humana, como siembra y cosecha."
+            },
+            {
+                question: "¿Qué condición debe cumplirse para que un animal sea considerado totalmente obtenido en lo que se refiere a materia de origen?",
+                options: [
+                    "Nacido y criado en el territorio de los países miembros del Acuerdo.",
+                    "Obtenido en el territorio de los países miembros del Acuerdo mediante la caza, la pesca o la captura con trampas.",
+                    "Nacido en el territorio de los países miembros del Acuerdo.",
+                    "Criado en el territorio de los países miembros del Acuerdo."
+                ],
+                correct: 0,
+                explanation: "Para que un animal sea totalmente obtenido, debe haber nacido y sido criado en el territorio de los países miembros del acuerdo."
+            },
+            {
+                question: "¿Qué ejemplos o tipos de productos se obtienen de animales vivos nacidos y criados o cazados, pescados o atrapados en el territorio de los países miembros?",
+                options: [
+                    "Leche, huevos, miel natural, pelo, lana, semen y estiércol.",
+                    "Piedras, petróleo, arena, arcilla, azufre, sal marina, agua mineral, gas natural.",
+                    "Productos del reino vegetal recolectados o cosechados.",
+                    "Animales vivos nacidos y criados en el territorio de los países miembros del Acuerdo."
+                ],
+                correct: 0,
+                explanation: "Los productos como leche, huevos, miel, pelo, lana, semen y estiércol son ejemplos de productos obtenidos de animales vivos."
+            },
+            {
+                question: "La Leche, huevos, miel natural, pelo, lana, semen y estiércol para que sean considerados productos o mercancías totalmente obtenidas deben venir o provenir de:",
+                options: [
+                    "Del reino vegetal recolectados o cosechados",
+                    "De animales vivos nacidos y criados o cazados, pescados o atrapados en el territorio de los países miembros",
+                    "De animales nacidos y criados en el territorio de los países no miembros del Acuerdo.",
+                    "Desechos y desperdicios derivados de operaciones de fabricación y mercancías usadas, utilizadas para recuperación de materias primas"
+                ],
+                correct: 1,
+                explanation: "Estos productos animales deben provenir de animales vivos nacidos y criados o cazados/pescados/atrapados en el territorio de los países miembros para ser considerados totalmente obtenidos."
+            },
+            {
+                question: "¿Indique el criterio utilizado para determinar el origen de ciertos bienes?",
+                options: [
+                    "Criterio de obtención total.",
+                    "Criterio de obtención parcial.",
+                    "Criterio de obtención de calidad.",
+                    "Criterio de obtención de valor."
+                ],
+                correct: 0,
+                explanation: "El criterio de obtención total es uno de los principales métodos para determinar el origen de los bienes."
+            },
+            {
+                question: "¿Qué son los desechos y desperdicios derivados de operaciones de fabricación y mercancías usadas, en el tema de la obtención total para la calificación de origen?",
+                options: [
+                    "Bienes originarios.",
+                    "Bienes no originarios.",
+                    "Bienes recuperados.",
+                    "Bienes no recuperados."
+                ],
+                correct: 2,
+                explanation: "Los desechos y desperdicios utilizados para la recuperación de materias primas se consideran bienes recuperados."
+            },
+            {
+                question: "¿Qué sucede con los desechos, desperdicios y mercancías usadas recuperadas para la elaboración de materias primas?",
+                options: [
+                    "Se consideran originarios aun cuando provengan de mercancías no originarias.",
+                    "Se consideran no originarios aun cuando provengan de mercancías originarias.",
+                    "No se consideran ni originarios ni no originarios.",
+                    "No se consideran para la elaboración de materias primas."
+                ],
+                correct: 0,
+                explanation: "Los materiales recuperados se consideran originarios, incluso si su origen inicial no lo era, debido al proceso de recuperación."
+            },
+            {
+                question: "¿Qué es la viruta de madera según el siguiente texto: (la viruta de madera derivada de madera utilizada en la industria de fabricación de muebles se considerará originaria cuando se recupere para fabricar aglomerado de madera, aun cuando la madera de la que proviene no sea originaria).",
+                options: [
+                    "Un producto básico.",
+                    "Un producto de la industria de fabricación de muebles.",
+                    "Un producto de la industria de la madera.",
+                    "Un producto de la industria de la construcción."
+                ],
+                correct: 1,
+                explanation: "La viruta de madera en este contexto es un subproducto de la industria de fabricación de muebles que, al ser recuperado, adquiere origen."
+            },
+            {
+                question: "¿Qué es un envase plástico descartable (PET)? según el siguiente texto: un envase plástico descartable (PET) no originario, se considerará originario si es recuperado y utilizado para la elaboración de tela Polar.",
+                options: [
+                    "Un producto básico.",
+                    "Un producto de la industria de fabricación de muebles.",
+                    "Un producto de la industria de la madera.",
+                    "Un producto de la industria del plástico."
+                ],
+                correct: 3,
+                explanation: "El envase PET es un producto de la industria del plástico que, al ser recuperado, puede ser utilizado para fabricar otros productos y adquirir origen."
+            },
+            {
+                question: "¿Qué Pais se considera normalmente como origen en los productos obtenidos del mar, fuera del mar territorial y de la zona económica exclusiva, esto es, en alta mar?",
+                options: [
+                    "El país de la bandera del buque.",
+                    "El país en el cual está establecida la empresa que tomó el buque en virtud de un contrato de arrendamiento o fletamento",
+                    "El país de fabricación del Buque.",
+                    "A Y B son correctas"
+                ],
+                correct: 3,
+                explanation: "El origen de los productos obtenidos en alta mar se atribuye al país de la bandera del buque o al país donde está establecida la empresa que lo opera bajo arrendamiento/fletamento."
+            },
+            {
+                question: "¿Qué permite a un buque enarbolar la bandera de un país?",
+                options: [
+                    "El acto de registro o matriculación en el Registro de Buques de ese país.",
+                    "El contrato de arrendamiento o fletamento.",
+                    "La operación por parte de una empresa domiciliada en ese país.",
+                    "La coincidencia con el país en el que está domiciliado su propietario."
+                ],
+                correct: 0,
+                explanation: "El registro o matriculación de un buque en el registro de un país le otorga el derecho a enarbolar su bandera."
+            },
+            {
+                question: "¿Cuál es el país de registro, matrícula y bandera de un buque?",
+                options: [
+                    "El país en el que está domiciliado su propietario.",
+                    "El país en el que está establecida la empresa que tomó el buque en arrendamiento.",
+                    "El país de la bandera del buque.",
+                    "El país en el que opera el buque."
+                ],
+                correct: 2,
+                explanation: "El país de registro, matrícula y bandera de un buque es el país cuya bandera enarbola."
+            },
+            {
+                question: "¿Puede el país de la bandera ser diferente al país en el que está domiciliado el propietario del buque?",
+                options: [
+                    "Sí, puede ser diferente.",
+                    "No, siempre son el mismo país.",
+                    "Depende del contrato de arrendamiento.",
+                    "Depende de la empresa que opera el buque."
+                ],
+                correct: 0,
+                explanation: "Sí, es posible que el país de la bandera de un buque sea diferente al país de domicilio de su propietario."
+            },
+            {
+                question: "¿Qué son las mercancías extraídas del fondo y subsuelo marino en alta mar?",
+                options: [
+                    "Bienes originarios.",
+                    "Bienes no originarios.",
+                    "Bienes recuperados.",
+                    "Bienes no recuperados."
+                ],
+                correct: 0,
+                explanation: "Las mercancías extraídas del fondo y subsuelo marino en alta mar se consideran bienes originarios."
+            },
+            {
+                question: "¿De qué país se consideran originarias las mercancías extraídas del fondo y subsuelo marino en alta mar?",
+                options: [
+                    "Del país donde se encuentran las mercancías.",
+                    "Del país donde se venden las mercancías.",
+                    "Del país del cual sea nacional la persona que obtuvo el derecho de explotación.",
+                    "Del país donde se extraen las mercancías."
+                ],
+                correct: 2,
+                explanation: "El origen se atribuye al país de la nacionalidad de la persona que obtuvo el derecho de explotación."
+            },
+            {
+                question: "¿Cómo se consideran los bienes totalmente obtenidos según la Convención?",
+                options: [
+                    "Bienes producidos en un solo país a partir de insumos de terceros países.",
+                    "Bienes obtenidos de la naturaleza sin proceso productivo.",
+                    "Bienes fabricados en un país y utilizados para recuperación",
+                    "Ninguna de las anteriores"
+                ],
+                correct: 1,
+                explanation: "Los bienes totalmente obtenidos son aquellos que se derivan directamente de la naturaleza sin haber sido sometidos a procesos productivos significativos."
+            },
+            {
+                question: "¿Qué son las mercancías íntegramente producidas?",
+                options: [
+                    "Son las que en su proceso productivo no tuvo lugar íntegramente en el territorio de los países miembros del Acuerdo y las que en su producción o elaboración se utilizaron exclusivamente materiales considerados originarios.",
+                    "Son las que en su proceso productivo tuvo lugar íntegramente en el territorio de los países miembros del Acuerdo y las que en su producción o elaboración se utilizaron exclusivamente materiales considerados no originarios.",
+                    "Son las que en su proceso productivo tuvo lugar íntegramente en el territorio de los países no miembros del Acuerdo y las que en su producción o elaboración se utilizaron exclusivamente materiales considerados originarios.",
+                    "Son las que en su proceso productivo tuvo lugar íntegramente en el territorio de los países miembros del Acuerdo y las que en su producción o elaboración se utilizaron exclusivamente materiales considerados originarios."
+                ],
+                correct: 3,
+                explanation: "Las mercancías íntegramente producidas son aquellas cuyo proceso productivo se realizó completamente en el territorio de los países miembros y que utilizaron solo materiales originarios."
+            },
+            {
+                question: "¿Qué significa que un material sea “totalmente obtenido”?",
+                options: [
+                    "Un material se considera “totalmente obtenido” cuando no se utilizan insumos no originarios en su producción. Por ejemplo, una estatua de mármol donde el mármol es el único insumo sería un caso de material totalmente obtenido.",
+                    "Un material se considera “totalmente obtenido” cuando se utilizan insumos no originarios en su producción. Por ejemplo, una estatua de mármol donde el mármol es el único insumo sería un caso de material totalmente obtenido.",
+                    "Un material se considera “totalmente obtenido” cuando no se utilizan insumos originarios en su producción. Por ejemplo, una estatua de mármol donde el mármol es el único insumo sería un caso de material totalmente obtenido.",
+                    "Un material se considera “totalmente obtenido” cuando se utilizan insumos originarios en su comercializaión. Por ejemplo, una estatua de mármol donde el mármol no es el único insumo sería un caso de material totalmente obtenido."
+                ],
+                correct: 0,
+                explanation: "Un material es totalmente obtenido si no incorpora ningún insumo no originario en su producción."
+            },
+            {
+                question: "¿Qué ocurre si un material no es totalmente obtenido, pero aún califica como originario, analice el ejemplo propuesto?",
+                options: [
+                    "Algunos materiales pueden calificar como no originarios sin ser totalmente obtenidos. Esto puede deberse al cumplimiento de otro criterio. Por ejemplo, una prenda de vestir hecha de tela que contiene hilado no originario aún puede calificar como originaria si cumple con un salto de partida específico.",
+                    "Algunos materiales no pueden calificar como originarios sin ser totalmente obtenidos. Esto puede deberse al cumplimiento de otro criterio. Por ejemplo, una prenda de vestir hecha de tela que contiene hilado no originario aún puede calificar como originaria si cumple con un salto de partida específico.",
+                    "Algunos materiales pueden calificar como originarios sin ser totalmente obtenidos. Esto puede deberse al cumplimiento de otro criterio. Por ejemplo, una prenda de vestir hecha de tela que contiene hilado originario aún puede calificar como no originaria si cumple con un salto de partida específico.",
+                    "Algunos materiales pueden calificar como originarios sin ser totalmente obtenidos. Esto puede deberse al cumplimiento de otro criterio. Por ejemplo, una prenda de vestir hecha de tela que contiene hilado no originario aún puede calificar como originaria si cumple con un salto de partida específico."
+                ],
+                correct: 3,
+                explanation: "Un material puede ser originario sin ser totalmente obtenido si cumple con otros criterios de origen, como un cambio de clasificación arancelaria."
+            },
+            {
+                question: "¿Cuáles son las dos vertientes de la calidad de originarios atribuida a los materiales?",
+                options: [
+                    "Materiales totalmente obtenidos y Materiales que califican como originarios debido al cumplimiento de otros criterios, incluso si no son totalmente obtenidos.",
+                    "Materiales totalmente obtenidos y Materiales que califican como no originarios debido al cumplimiento de otros criterios, incluso si no son totalmente obtenidos.",
+                    "Materiales totalmente obtenidos y Materiales que califican como originarios debido al incumplimiento de otros criterios, incluso si no son totalmente obtenidos.",
+                    "Materiales totalmente obtenidos y Materiales que no califican como originarios debido al cumplimiento de otros criterios, incluso si no son totalmente obtenidos."
+                ],
+                correct: 0,
+                explanation: "La calidad de originario se atribuye a materiales totalmente obtenidos o a aquellos que cumplen otros criterios de origen."
+            },
+            {
+                question: "¿Cuál de las siguientes afirmaciones es verdadera acerca de las mercancías íntegramente producidas?",
+                options: [
+                    "Pueden incluir materiales importados en su proceso productivo.",
+                    "Su producción puede tener lugar en cualquier país.",
+                    "Deben cumplir con dos condiciones específicas.",
+                    "No se requiere que utilicen materiales originarios."
+                ],
+                correct: 2,
+                explanation: "Las mercancías íntegramente producidas deben cumplir con dos condiciones: proceso productivo íntegro en el territorio y uso exclusivo de materiales originarios."
+            },
+            {
+                question: "¿Cuál de las siguientes opciones describe correctamente el criterio de producción integral?",
+                options: [
+                    "Utilización exclusiva de materiales originarios.",
+                    "Proceso productivo en cualquier país.",
+                    "Cumplimiento de dos condiciones específicas.",
+                    "Uso de materiales importados en la producción."
+                ],
+                correct: 0,
+                explanation: "El criterio de producción integral se basa en la utilización exclusiva de materiales originarios en el proceso productivo."
+            },
+            {
+                question: "¿Qué dificultad puede surgir al interpretar si un producto es íntegramente producido por cumplimiento del criterio de obtención total o por el criterio de producción integral?",
+                options: [
+                    "Diferencias semánticas en los acuerdos.",
+                    "Sometimiento a procesos primarios de embalaje.",
+                    "Distinción entre insumos totalmente obtenidos y materiales originarios.",
+                    "Uso de materiales importados en la producción."
+                ],
+                correct: 2,
+                explanation: "La dificultad radica en distinguir si un insumo es totalmente obtenido o si es un material originario que ha pasado por algún proceso."
+            },
+            {
+                question: "Mencione algunos ejemplos en los que no resulta fácil distinguir si un producto originario lo es por cumplimento del criterio de obtención total o por el criterio de producción integral.",
+                options: [
+                    "Un pescado HGT (H descabezado, G eviscerado, T sin cola).",
+                    "Nueces sin cáscara.",
+                    "Uvas pasa secadas al sol.",
+                    "Todas las anteriores"
+                ],
+                correct: 3,
+                explanation: "Todos los ejemplos mencionados son casos donde la distinción entre obtención total y producción integral puede ser ambigua debido a los procesos mínimos de elaboración."
+            },
+            {
+                question: "Mencione algunos ejemplos en los que no resulta fácil distinguir si un producto originario lo es por cumplimento del criterio de obtención total o por el criterio de producción integral.",
+                options: [
+                    "Sal marina fina.",
+                    "Trozos de carne de liebres cazadas.",
+                    "Un pescado HGT (H descabezado, G eviscerado, T sin cola).",
+                    "Todas las anteriores"
+                ],
+                correct: 3,
+                explanation: "Estos ejemplos ilustran productos que, aunque mínimamente procesados, pueden generar dudas sobre si califican por obtención total o producción integral."
+            },
+            {
+                question: "En que difiere el problema o la difcultad en distinguir si un producto originario lo es por cumplimento del criterio de obtención total o por el criterio de producción integral.",
+                options: [
+                    "En que no puede interpretarse que son sometidos a operaciones que le dan un cierto grado de elaboración.",
+                    "En que puede interpretarse que son sometidos a operaciones que le dan un cierto grado de elaboración.",
+                    "En que puede interpretarse que son sometidos a operaciones que le dan un cierto grado de comercialización.",
+                    "En que puede interpretarse que no son sometidos a operaciones que le dan un cierto grado de elaboración. Ejemplo un gato nacido vivo y criado en un país miembro"
+                ],
+                correct: 1,
+                explanation: "La dificultad surge cuando los productos han sido sometidos a operaciones que les confieren un cierto grado de elaboración, haciendo difusa la línea entre 'totalmente obtenido' y 'íntegramente producido'."
+            },
+            {
+                question: "¿Cuándo facilitan algunos acuerdos comercilaes la interpretación en casos complicados para distinguir si un producto originario lo es por cumplimento del criterio de obtención total o por el criterio de producción integral.?",
+                options: [
+                    "Cuando, como en el ACE 25 entre Argentina, Brasil, Paraguay, Uruguay y Chile, consideran válidos los criterios de obtención total incluso si las mercancías han sido sometidas a procesos primarios de embalaje y conservación necesarios para su comercialización. Esto ayuda a clarificar situaciones como el pescado entero congelado.",
+                    "Cuando, como en el ACE 35 entre Argentina, Ecuador, Paraguay, Uruguay y Chile, consideran válidos los criterios de obtención total incluso si las mercancías han sido sometidas a procesos primarios de embalaje y conservación necesarios para su comercialización. Esto ayuda a clarificar situaciones como el pescado entero congelado.",
+                    "Cuando, como en el ACE 35 entre Argentina, Brasil, Paraguay, Uruguay y Chile, consideran válidos los criterios de obtención total incluso si las mercancías han sido sometidas a procesos primarios de embalaje y conservación necesarios para su comercialización. Esto ayuda a clarificar situaciones como el pescado entero congelado.",
+                    "Cuando, como en el ACE 35 entre Argentina, Brasil, Paraguay, Uruguay y Chile, consideran válidos los criterios de obtención total incluso si las mercancías han sido sometidas a procesos primarios de embalaje y conservación necesarios para su producción. Esto ayuda a clarificar situaciones como el pescado entero congelado."
+                ],
+                correct: 2,
+                explanation: "Algunos acuerdos, como el ACE 35, clarifican que los procesos primarios de embalaje y conservación no impiden que un producto sea considerado totalmente obtenido."
+            },
+            {
+                question: "¿Qué tipo de bienes son considerados “totalmente obtenidos” según el Acuerdo de Complementación Económica No 41 entre Chile y México?",
+                options: [
+                    "Bienes obtenidos en su totalidad o producidos enteramente en territorio de una o ambas Partes.",
+                    "Bienes producidos en el territorio de una o ambas Partes.",
+                    "Bienes obtenidos de la caza o pesca en territorio de los países suscriptores.",
+                    "Bienes producidos a partir de materiales originarios."
+                ],
+                correct: 0,
+                explanation: "Según el ACE 41, los bienes totalmente obtenidos son aquellos que se obtienen o producen completamente en el territorio de una o ambas partes."
+            },
+            {
+                question: "¿Qué diferencia semántica existe en la denominación de los criterios de origen entre distintos acuerdos como por ejemplo en el Acuerdo de Complementación Económica No 41 entre Chile y México?",
+                options: [
+                    "Diferencia entre origen nacional y origen regional.",
+                    "Diferencia entre criterio de obtención total y producción integral.",
+                    "Diferencia entre criterio de obtención total y transformación sustancial.",
+                    "Diferencia entre insumos totalmente obtenidos y materiales originarios."
+                ],
+                correct: 1,
+                explanation: "Algunos acuerdos pueden usar terminología ligeramente diferente para los mismos conceptos, como 'obtención total' y 'producción integral'."
+            },
+            {
+                question: "¿Cuál de los siguientes métodos positivos se utiliza para definir la transformación sustancial?",
+                options: [
+                    "Método de cambio de clasificación.",
+                    "Método de valor de contenido.",
+                    "Método del proceso productivo calificador.",
+                    "Todas las anteriores"
+                ],
+                correct: 3,
+                explanation: "Los métodos de cambio de clasificación, valor de contenido y proceso productivo calificador son todos métodos positivos para definir la transformación sustancial."
+            },
+            {
+                question: "¿Hablando de Transformación sustancial - Métodos para su determinación, que se debe entender por métodos positivos?",
+                options: [
+                    "Que deben enunciar qué se debe cumplir para calificar como originario en lugar de qué no se debe cumplir.",
+                    "Que no deben enunciar qué se debe cumplir para calificar como originario en lugar de qué no se debe cumplir.",
+                    "Consiste en un listado de operaciones que no confieren origen",
+                    "Son métodos llamados “operaciones mínimas”."
+                ],
+                correct: 0,
+                explanation: "Los métodos positivos establecen explícitamente las condiciones que deben cumplirse para que una mercancía sea considerada originaria."
+            },
+            {
+                question: "¿Hablando de Transformación sustancial - ¿Métodos para su determinación, en que consiste los métodos negativos?",
+                options: [
+                    "Que deben enunciar qué se debe cumplir para calificar como originario en lugar de qué no se debe cumplir.",
+                    "Que no deben enunciar qué se debe cumplir para calificar como originario en lugar de qué no se debe cumplir.",
+                    "Consiste en un listado de operaciones que no confieren origen",
+                    "Son métodos llamados “operaciones marítimas”."
+                ],
+                correct: 2,
+                explanation: "Los métodos negativos consisten en un listado de operaciones que, por sí solas, no confieren origen a una mercancía."
+            },
+            {
+                question: "¿Qué tipo de operaciones no confieren origen en el método negativo de transformación sustancial?",
+                options: [
+                    "Operaciones realizadas en el país de origen.",
+                    "Operaciones que cumplen el criterio del salto.",
+                    "Operaciones que cumplen el criterio del porcentaje.",
+                    "Operaciones mínimas."
+                ],
+                correct: 3,
+                explanation: "Las operaciones mínimas son aquellas que no se consideran suficientes para conferir origen a una mercancía bajo el criterio de transformación sustancial."
+            },
+            {
+                question: "¿Qué consecuencia se presenta en caso de detectarse faltantes entre lo declarado y lo revisado en el acto del aforo físico, sin que se evidencien circunstancias particulares?",
+                options: [
+                    "Una sanción será la medida que",
+                    "Es cuando se toman medidas adicionales y se presumirá que la pérdida se produjo en territorio nacional.",
+                    "Una sanción se impondrá al declarante por no haber declarado la pérdida o la disminución de las mercancías.",
+                    "Se deberá efectuar la correspondiente corrección en la Declaración Aduanera de Importación y el declarante deberá pagar los tributos que corresponda en proporción a lo efectivamente inspeccionado, sin sanción."
+                ],
+                correct: 3,
+                explanation: "En caso de faltantes sin circunstancias particulares, se corrige la DAI y se pagan los tributos sobre lo inspeccionado sin sanción."
+            },
+            {
+                question: "¿Cuál es la función de la póliza de seguro en el contexto del transporte de mercancías?",
+                options: [
+                    "Tener la responsabilidad del pago de tributos aduaneros en la llegada al puerto del transporte.",
+                    "Garantizar la entrega puntual de las mercancías al destinatario final.",
+                    "Dar toda la potestad al transportista de tomar decisiones en caso de daños o robo de las mercancías.",
+                    "Asumir la responsabilidad por los daños o pérdidas durante el transporte a cambio del pago de una prima."
+                ],
+                correct: 3,
+                explanation: "La póliza de seguro cubre los riesgos de daños o pérdidas de la mercancía durante el transporte."
+            },
+            {
+                question: "¿Cuál es la función de la factura comercial en el contexto del comercio exterior?",
+                options: [
+                    "Proporcionar información sobre el precio de los bienes en el mercado internacional.",
+                    "Facilitar la entrega de los bienes importados o exportados a través de aduanas.",
+                    "Ayudar a las autoridades aduaneras a determinar el valor de los bienes a efectos aduaneros y facilitar el pago de impuestos y otros cargos.",
+                    "Resolver posibles disputas entre el vendedor y el comprador."
+                ],
+                correct: 2,
+                explanation: "La factura comercial es crucial para la valoración aduanera y el cálculo de impuestos."
+            },
+            {
+                question: "¿Cuál de los siguientes elementos debe contener un manifiesto de carga?",
+                options: [
+                    "La identificación específica de cada bulto.",
+                    "La firma del transportista internacional.",
+                    "El número de teléfono del operador de transporte.",
+                    "El nombre del agente aduanal encargado de la carga."
+                ],
+                correct: 0,
+                explanation: "El manifiesto de carga debe incluir la identificación detallada de cada bulto."
+            },
+            {
+                question: "¿Qué documento es utilizado para certificar el origen de las mercancías que se importan o exportan?",
+                options: [
+                    "A la declaración Juramentada de Origen",
+                    "La Factura comercial",
+                    "Conocimiento de embarque o guía aérea",
+                    "Documento de seguro"
+                ],
+                correct: 0,
+                explanation: "La Declaración Juramentada de Origen o Certificado de Origen es el documento que certifica el origen de las mercancías."
+            },
+            {
+                question: "¿Cuándo deben tramitarse y aprobarse el documento de acompañamiento o de control previo?",
+                options: [
+                    "Por anticipado del embarque de la mercancía de exportación",
+                    "Después embarque de la mercancía de importación",
+                    "Antes del embarque de la mercancía de importación.",
+                    "Después embarque de la mercancía de exportación"
+                ],
+                correct: 2,
+                explanation: "Los documentos de control previo deben tramitarse y aprobarse antes del embarque de la mercancía de importación."
+            },
+            {
+                question: "¿Cuál es la modalidad de despacho aduanero que permite realizar los trámites aduaneros previamente a la llegada de la mercancía al territorio aduanero?",
+                options: [
+                    "El despacho Anticipado.",
+                    "Despacho simplificado.",
+                    "Despacho Urgente.",
+                    "Despacho a posteriori."
+                ],
+                correct: 0,
+                explanation: "El despacho anticipado permite adelantar los trámites aduaneros antes de la llegada de la mercancía."
+            },
+            {
+                question: "¿Cuál de los siguientes documentos es considerado un documento de acompañamiento en la Declaración Aduanera?",
+                options: [
+                    "Factura comercial.",
+                    "Certificado de origen.",
+                    "El conocimiento de embarque marítimo.",
+                    "Carta porte por carretera."
+                ],
+                correct: 2,
+                explanation: "El conocimiento de embarque marítimo es un documento de acompañamiento esencial en la Declaración Aduanera."
+            },
+            {
+                question: "Es el documento aduanero mediante el cual se puede realizar las correcciones y ajustes de errores de digitación en el registro, para adjuntar documentos de acompañamiento, para actualizar información que fue ingresada al momento de realizar la generación de la declaración aduanera.",
+                options: [
+                    "La declaración correctiva.",
+                    "La declaración de importación.",
+                    "La declaración de exportación.",
+                    "La declaración sustitutiva."
+                ],
+                correct: 0,
+                explanation: "La declaración correctiva se utiliza para subsanar errores o actualizar información en una declaración aduanera."
+            },
+            {
+                question: "Los documentos de control previo deben tramitarse y aprobarse antes del embarque de la mercadería de importación y previo a la planificación del envío en los casos de las exportaciones. Mencionado lo anterior ¿de qué manera se pueden presentar estos documentos?",
+                options: [
+                    "Solo físicamente.",
+                    "Solo digitalmente.",
+                    "Estos documentos deben presentarse física y electrónicamente.",
+                    "Debe presentar de manera física en el aforo."
+                ],
+                correct: 2,
+                explanation: "Los documentos de control previo pueden presentarse tanto física como electrónicamente."
+            },
+            {
+                question: "El Servicio Nacional de Aduana - SENAE se encarga de coordinar los controles de todo cruce por frontera. ¿Cuántos tipos de controles realiza el SENAE en frontera?",
+                options: [
+                    "Los controles que realiza el SENAE son: control de personas y medios de transporte.",
+                    "El SENAE controla el cruce de: control de personas, control de medios de transporte y el control de bienes.",
+                    "Los controles que realiza el SENAE son: control de bienes y personas.",
+                    "Solo realiza el control de personas el SENAE."
+                ],
+                correct: 1,
+                explanation: "El SENAE realiza control de personas, medios de transporte y bienes en frontera."
+            },
+            {
+                question: "Para el despacho de las mercancías que requieran Declaración Aduanera, se utilizará modalidades de aforo ¿En qué consiste el Aforo Documental?",
+                options: [
+                    "El sistema asigna de forma automática el estado “Salida autorizada” al momento del registro de ingreso de la carga al depósito temporal",
+                    "Se asignada un funcionario aduanero para la revisión de la declaración y documentación anexada",
+                    "Un funcionario aduanero lleva a cabo la inspección física de la carga, corroborándola con la documentación electrónica y digitalizada",
+                    "El sistema asigna un funcionario aduanero para la aprobación o rechazo de la solicitud documentaria del aforo"
+                ],
+                correct: 1,
+                explanation: "El aforo documental implica la revisión de la declaración y la documentación anexada por un funcionario aduanero."
+            },
+            {
+                question: "La revisión y verificación de que la factura comercial cumpla con los requisitos y datos necesarios para que pueda ser considerada como un elemento válido para determinar el valor en aduana de la mercancía ¿A qué término hace referencia esta definición?",
+                options: [
+                    "Soporte de la base de valor de la mercancía de la Declaración Aduanera a cualquier régimen",
+                    "Tratamiento de las mercancías a importar según la clasificación arancelaria",
+                    "Análisis de la factura comercial con relación a los métodos de valoración aduanera",
+                    "Documentos de control previo para las importaciones de mercancías"
+                ],
+                correct: 2,
+                explanation: "Esta definición se refiere al análisis de la factura comercial en el contexto de los métodos de valoración aduanera."
+            },
+            {
+                question: "¿Cómo se entiende la Fecha de Llegada para efectos aduaneros?",
+                options: [
+                    "La fecha del arribo de la mercancía es la fecha de llegada del medio de transporte al primer punto de control aduanero del país.",
+                    "La fecha de salida de las mercancías es la fecha en que el medio de transporte sale del territorio aduanero",
+                    "La fecha del arribo de la mercancía es la fecha de salida del medio de transporte al último punto de control aduanero del país",
+                    "La fecha de salida de las mercancías es la fecha de arribo en que el medio de transporte entra al territorio aduanero"
+                ],
+                correct: 0,
+                explanation: "La fecha de llegada es la fecha en que el medio de transporte arriba al primer punto de control aduanero."
+            },
+            {
+                question: "Es el procedimiento mediante el cual, el exportador confirma a la autoridad aduanera que los datos consignados en la DAE son los definitivos; esta premisa corresponde a:",
+                options: [
+                    "Declaraciones Correctivas",
+                    "Declaraciones Sustitutivas",
+                    "La Regularización de la DAE.",
+                    "Declaración Juramentada de Origen"
+                ],
+                correct: 2,
+                explanation: "La regularización de la DAE es el procedimiento por el cual el exportador confirma los datos definitivos."
+            },
+            {
+                question: "El Certificado de Origen tiene como finalidad:",
+                options: [
+                    "El Garantizar, por parte del exportador, que el producto originario de Ecuador cumple con los requisitos de origen.",
+                    "Garantizar, por parte del importador, que el producto originario de Ecuador cumple con los requisitos de origen",
+                    "Garantizar, por parte del exportador, que el producto no originario de Ecuador cumple con los requisitos de origen",
+                    "Garantizar, por parte del importador, que el producto no originario de Ecuador cumple con los requisitos de origen"
+                ],
+                correct: 0,
+                explanation: "El Certificado de Origen garantiza que el producto cumple con los requisitos de origen."
+            },
+            {
+                question: "El trámite de Consulta de clasificación arancelaria en las importaciones lo realiza:",
+                options: [
+                    "MIPRO",
+                    "El Servicio Nacional de Aduana del Ecuador",
+                    "MPCEIP",
+                    "MAGAP"
+                ],
+                correct: 1,
+                explanation: "El Servicio Nacional de Aduana del Ecuador (SENAE) es la entidad encargada de las consultas de clasificación arancelaria."
+            },
+            {
+                question: "¿Cuál es uno de los documentos esenciales requeridos para el despacho aduanero en el proceso de importación?",
+                options: [
+                    "Declaración Aduanera de Importación",
+                    "El pasaporte del agente aduanero.",
+                    "El certificado de nacimiento del transportista.",
+                    "El registro de vacunación del producto importado."
+                ],
+                correct: 0,
+                explanation: "La Declaración Aduanera de Importación (DAI) es un documento esencial para el despacho aduanero."
+            },
+            {
+                question: "¿Cuál es el propósito principal del depósito temporal en las operaciones aduaneras del comercio exterior?",
+                options: [
+                    "Facilitar la venta de mercancías a nivel local en el país de importación.",
+                    "La evasión del pago de aranceles e impuestos para las mercancías importadas.",
+                    "Proveer un espacio para la exhibición de mercancías a potenciales compradores internacionales.",
+                    "Almacenar temporalmente las mercancías importadas mientras se resuelven los trámites aduaneros pendientes."
+                ],
+                correct: 3,
+                explanation: "El depósito temporal permite almacenar mercancías mientras se completan los trámites aduaneros."
+            },
+            {
+                question: "¿Qué es el despacho aduanero?",
+                options: [
+                    "El despacho aduanero se da cuanto existe la exigibilidad de impuestos aduaneros y el declarante los paga.",
+                    "Cumplimiento de un conjunto de requerimientos, actos, formalidades y tramites que tienen relación con la entrada y salida de mercancías de un territorio aduanero",
+                    "Cumplimiento de un conjunto de requerimientos, actos, formalidades y tramites que tienen relación con la entrada y salida de personas de un territorio aduanero.",
+                    "Es la extinción de la obligación tributaria aduanera."
+                ],
+                correct: 1,
+                explanation: "El despacho aduanero es el conjunto de procedimientos para la entrada y salida de mercancías del territorio aduanero."
+            },
+            {
+                question: "Para realizar el proceso de desaduanización de las mercancías, es necesario contar con:",
+                options: [
+                    "Asesoría y servicio de un agente, DAE y sus documentos de control previo.",
+                    "Asesoría y servicio de un agente de aduana, DAI, con los documentos de soporte y acompañamiento",
+                    "Certificación firma electrónica.",
+                    "RUC, certificado de origen, DAE."
+                ],
+                correct: 1,
+                explanation: "La desaduanización requiere la asesoría de un agente de aduana, la DAI y los documentos de soporte y acompañamiento."
+            },
+            {
+                question: "La mercancía que provenga del exterior, por cualquier vía, deberá estar expresamente descrita en:",
+                options: [
+                    "Manifiesto de carga.",
+                    "Documentos de transporte",
+                    "DAI",
+                    "Documentos de control previo"
+                ],
+                correct: 0,
+                explanation: "Toda mercancía que ingresa al país debe estar descrita en el manifiesto de carga."
+            },
+            {
+                question: "¿Cuál es el período de tiempo permitido para presentar la Declaración Aduanera de Importación en Ecuador antes de la llegada del medio de transporte?",
+                options: [
+                    "5 días calendario",
+                    "15 días calendario",
+                    "10 días calendario",
+                    "30 días calendario"
+                ],
+                correct: 1,
+                explanation: "El plazo para presentar la DAI antes de la llegada del transporte es de 15 días calendario."
+            },
+            {
+                question: "La Declaración Aduanera de Importación (DAI) es un formulario en el que se registra la información general relativa a la mercancía que está siendo objeto de importación, ¿una vez transmitido este formulario el sistema informático del SENAE que otorgara?",
+                options: [
+                    "La autorización de levante parcial de las mercancías",
+                    "Las modificaciones a la declaración aduanera",
+                    "Las correcciones a la declaración",
+                    "El número de declaración aduanera de importación y el canal de aforo que corresponda"
+                ],
+                correct: 3,
+                explanation: "Al transmitir la DAI, el sistema del SENAE otorga un número de declaración y el canal de aforo."
+            },
+            {
+                question: "Los documentos de soporte constituirán la base de la información de la Declaración Aduanera a cualquier régimen, ¿cuál de las siguientes opciones NO es uno de los documentos de soporte?",
+                options: [
+                    "Certificado de origen",
+                    "Documento de transporte",
+                    "Factura comercial",
+                    "Certificado fitosanitario"
+                ],
+                correct: 3,
+                explanation: "El certificado fitosanitario es un documento de control previo, no un documento de soporte base de la DAI."
+            },
+            {
+                question: "En el artículo 33 del Reglamento al Título de la Facilitación Aduanera para el Comercio, del libro V del Código Orgánico de la Producción, Comercio e Inversiones, COPCI menciona los elementos del manifiesto de carga, ¿cuál de las siguientes opciones NO es uno de estos elementos?",
+                options: [
+                    "Identificación del medio de transporte y transportista",
+                    "El peso e identificación genérica de las mercancías",
+                    "Información completa de cada uno de los conocimientos de embarque, guías aéreas o cartas de porte",
+                    "Costos de transporte y monto de los intereses por demora en la entrega"
+                ],
+                correct: 3,
+                explanation: "Los costos de transporte e intereses por demora no son elementos del manifiesto de carga según el COPCI."
+            },
+            {
+                question: "En el artículo 34 del Reglamento al Título de la Facilitación Aduanera para el Comercio, del libro V del Código Orgánico de la Producción, Comercio e Inversiones, COPCI menciona los elementos del documento de transporte, ¿cuál de las siguientes opciones NO es uno de estos elementos?",
+                options: [
+                    "Lugar y fecha de celebración del acuerdo de voluntades",
+                    "Nombre y dirección del operador de transporte, del embarcador y del consignatario",
+                    "Lista de documentos entregados al operador de transporte",
+                    "El peso e identificación genérica de las mercancías"
+                ],
+                correct: 3,
+                explanation: "El peso e identificación genérica de las mercancías son elementos del manifiesto de carga, no del documento de transporte."
+            },
+            {
+                question: "¿En qué documento se reflejan las condiciones del contrato de seguro, especificando los derechos y obligaciones de las partes?",
+                options: [
+                    "En la entrega de la Factura comercial",
+                    "En el AWB",
+                    "Póliza de seguro",
+                    "En el Documento de control previo"
+                ],
+                correct: 2,
+                explanation: "La póliza de seguro es el documento que detalla las condiciones del contrato de seguro."
+            },
+            {
+                question: "La carta porte es considerada un documento de:",
+                options: [
+                    "Transporte",
+                    "Control previo",
+                    "Soporte",
+                    "Exportación"
+                ],
+                correct: 0,
+                explanation: "La carta porte es un documento de transporte utilizado en el transporte terrestre."
+            },
+            {
+                question: "Se denomina despacho dentro de COPCI, al procedimiento administrativo al cual deben someterse las mercancías que ingresan o salen del país, dicho proceso inicia con la presentación de la DAU y culmina con el levante. Se determina el tipo de despacho por el sistema de perfiles de riesgo en cada declaración ¿De tipo de despacho se trata cuando, permite la numeración de la declaración antes de la llegada de las mercancías, por lo que esta modalidad no procede cuando el medio de transporte ha arribado al lugar de ingreso del país?",
+                options: [
+                    "El Despacho anticipado",
+                    "Se trata del Despacho Urgente",
+                    "Habla sobre Despacho Excepcional",
+                    "Despacho de Mercancías"
+                ],
+                correct: 0,
+                explanation: "El despacho anticipado permite la numeración de la declaración antes de la llegada de las mercancías."
+            },
+            {
+                question: "En el proceso de importación o exportación se puede efectuar diferentes casos que interviene las mercancías a la hora de llegar a su destino siendo; mercancías no declaradas, mercancías faltantes y mercancías de prohibida o no autorizada importación ¿De qué se trata las mercancías que son faltante?",
+                options: [
+                    "Serán las determinadas como tales por el Consejo de Comercio Exterior, COMEX. El reembarque será obligatorio en el caso de mercancías de prohibida importación",
+                    "Cuando al momento del aforo físico se evidenciaren sobrantes de mercancías, se estará a lo dispuesto en el literal del COPCI de las sanciones",
+                    "Al momento de la descarga se detectaren daños en el embalaje, diferencias de pesos, sellos o precintos y consecuentemente se realizare una inspección y se evidenciare faltantes de mercancías en relación con aquellas declaradas.",
+                    "Detectarse mercancías que debiendo haber contado con documentos de control o autorizaciones de importación, no lo obtengan en un plazo de hasta 30 calendario posterior a su arribo, siendo que se haya o no presentado la Declaración Aduanera."
+                ],
+                correct: 2,
+                explanation: "Las mercancías faltantes se refieren a las diferencias detectadas en la descarga o inspección física respecto a lo declarado."
+            },
+            {
+                question: "En los documentos que se debe presentar con la declaración aduanera al realizar el proceso de importación o exportación, se encuentra el documento que constituye la base de información de la Declaración Aduanera en sí, y se aplica a cualquier régimen y se presenta de manera física o electrónica ¿De qué documento se menciona o trata?",
+                options: [
+                    "Los Documentos de acompañamientos o control previo.",
+                    "El Documento de soporte",
+                    "Certificado de Origen",
+                    "La Factura Comercial"
+                ],
+                correct: 1,
+                explanation: "El documento de soporte es la base de información de la Declaración Aduanera y puede presentarse física o electrónicamente."
+            },
+            {
+                question: "Según el artículo 140 del Código Orgánico de la Producción, Comercio e Inversiones ¿Cuál de los siguientes términos corresponde al de Aforo?",
+                options: [
+                    "Procedimiento administrativo al cual deben someterse las mercancías que ingresan o salen del país, dicho proceso inicia con la presentación de la DAU y culmina con el levante. Sus modalidades y formalidades serán las establecidas en el reglamento al presente Código.",
+                    "Es el acto de determinación tributaria a cargo de la Administración Aduanera y se realiza mediante la verificación electrónica, física o documental del origen, naturaleza, cantidad, valor, peso, medida y clasificación arancelaria de la mercancía.",
+                    "Consiste en la operación aduanera mediante la cual se transporta mercancías bajo control del Servicio Nacional de Aduana del Ecuador, de un punto a otro dentro del territorio aduanero.",
+                    "Pagar al Estado los tributos correspondientes. Esta responsabilidad se extiende a los tributos que hubieren correspondido a las mercancías que sufran cualquier siniestro, robo o hurto durante su traslado desde el puerto, aeropuerto o frontera de arribo, hasta las bodegas de depósito."
+                ],
+                correct: 1,
+                explanation: "El aforo es el acto de determinación tributaria que implica la verificación de las características de la mercancía."
+            },
+            {
+                question: "¿Cuál es la diferencia entre una declaración correctiva y una sustitutiva?",
+                options: [
+                    "La declaración correctiva puede emplearse cuando la mercadería no ha tenido salida definitiva, en contraparte de la sustitutiva que se emplea posterior a la salida definitiva de la carga.",
+                    "Los tiempos de duración, la correctiva dura 48h y la sustitutiva 64.",
+                    "Los modelos de aplicación, teniendo receptores diferentes del proceso.",
+                    "El costo"
+                ],
+                correct: 0,
+                explanation: "La declaración correctiva se usa antes de la salida definitiva, mientras que la sustitutiva se usa después."
+            },
+            {
+                question: "¿Cuál de los siguientes no es un elemento que debe incluirse en un documento de transporte?",
+                options: [
+                    "Lugar y fecha del acuerdo",
+                    "Nombre y dirección del operador de transporte",
+                    "Descripción de la carga",
+                    "Partida arancelaria"
+                ],
+                correct: 3,
+                explanation: "La partida arancelaria no es un elemento que deba incluirse en un documento de transporte."
+            },
+            {
+                question: "Según el Artículo 97 si como producto del aforo se determinan faltantes y sobrantes de mercancías en relación a lo contenido en una misma Declaración Aduanera, ¿Qué deberá hacer el funcionario a cargo?",
+                options: [
+                    "Posiblemente el funcionario a cargo deberá constatar la totalidad de la mercancía sobrante o acumulativo.",
+                    "El funcionario a cargo del acto administrativo deberá constatar la totalidad de la mercancía sobrante como de la mercancía faltante.",
+                    "Para estos casos el funcionario a cargo deberá constatar la totalidad de la mercancía como acumulativo.",
+                    "Para estos casos el director a cargo deberá constatar la totalidad de la mercancía como faltante."
+                ],
+                correct: 1,
+                explanation: "El funcionario debe constatar tanto los faltantes como los sobrantes de mercancías."
+            },
+            {
+                question: "Según el artículo 72 los documentos de acompañamiento o de control previo ¿En qué momento deben tramitarse y aprobarse?",
+                options: [
+                    "Estos deben tramitarse y aprobarse antes del embarque de la mercancía de importación, caso contrario se declarará el abandono inmediato.",
+                    "Deben tramitarse y aprobarse después del embarque de la mercancía de importación.",
+                    "Pueden tramitarse y aprobarse en el momento del embarque de la mercancía de importación.",
+                    "Deben tramitarse y aprobarse antes del embarque de la mercancía de importación, caso contrario se declarará faltante de documentos."
+                ],
+                correct: 0,
+                explanation: "Los documentos de acompañamiento o control previo deben tramitarse y aprobarse antes del embarque de la mercancía de importación."
+            },
+            {
+                question: "¿Cuánto tiempo tiene el OCE para regularizar la DAE?",
+                options: [
+                    "Hasta 30 días después de la fecha de transmisión del último documento de transporte asociado a la DAE.",
+                    "Antes de que se acabe el mes donde se realizó la exportación",
+                    "El exportador tiene 30 días para regularizar la DAE",
+                    "El proceso de regularización debe hacerse inmediatamente se transmite todos los documentos de transporte."
+                ],
+                correct: 0,
+                explanation: "El OCE tiene hasta 30 días después de la transmisión del último documento de transporte para regularizar la DAE."
+            },
+            {
+                question: "¿Cuál de las siguientes opciones NO corresponde a un documento de soporte?",
+                options: [
+                    "Factura comercial.",
+                    "Documento de transporte",
+                    "Certificado de origen",
+                    "INEN."
+                ],
+                correct: 3,
+                explanation: "INEN no es un documento de soporte para la Declaración Aduanera."
+            },
+            {
+                question: "Una declaración sustitutiva es una _____ de corrección para el _____ o su agente de aduana, para realizar ____ a la declaración aduanera de mercancías cuyo levante se haya realizado",
+                options: [
+                    "Herramienta, declarante, ajustes.",
+                    "Herramienta, exportador, ajustes",
+                    "Herramienta, importador, correcciones",
+                    "Herramienta, declarante, correcciones"
+                ],
+                correct: 0,
+                explanation: "Una declaración sustitutiva es una herramienta para que el declarante o su agente de aduana realicen ajustes a la declaración aduanera después del levante."
+            },
+            {
+                question: "En caso de detectarse mercancías que debiendo haber contado con documentos de control o autorizaciones de importación, no lo obtengan, o dentro de los treinta días calendario posteriores al informe de aforo que determine el cambio de la clasificación arancelaria de la mercancía, deberán:",
+                options: [
+                    "Obligatoriamente someterse al régimen de reembarque, sin perjuicio de la aplicación de las sanciones a que hubiere lugar.",
+                    "Obligatoriamente someterse al régimen anticipado, sin perjuicio de la aplicación de las sanciones a que hubiere lugar.",
+                    "obligatoriamente someterse al régimen de reexportación con admisión temporal en el mismo estado, sin perjuicio de la aplicación de las sanciones a que hubiere lugar.",
+                    "obligatoriamente someterse al régimen a consumo, sin perjuicio de la aplicación de las sanciones a que hubiere lugar."
+                ],
+                correct: 0,
+                explanation: "Las mercancías sin documentos de control o autorizaciones requeridas deben someterse obligatoriamente al régimen de reembarque."
+            },
+            {
+                question: "El valor en aduana de las mercancías se utiliza para:",
+                options: [
+                    "Calcular los impuestos y aranceles aplicables a las importaciones y se rige por las normas y metodologías establecidas en el Acuerdo sobre Valoración en Aduana del SENAE.",
+                    "Calcular los impuestos y aranceles aplicables a las importaciones y se rige por las normas y metodologías establecidas en el Acuerdo sobre Valoración en Aduana de la Organización Mundial de ADUANAS (OMA)",
+                    "Calcular los impuestos y aranceles aplicables a las importaciones y se rige por las normas y metodologías establecidas en el Acuerdo sobre Valoración en Aduana de la Organización Mundial del Comercio (OMC)",
+                    "Calcular los impuestos y aranceles aplicables a las exportaciones a consumo y se rige por las normas y metodologías establecidas en el Acuerdo sobre Valoración en Aduana de la Organización Mundial del Comercio (OMC)"
+                ],
+                correct: 2,
+                explanation: "El valor en aduana se usa para calcular impuestos y aranceles de importación, siguiendo las normas de la OMC."
+            },
+            {
+                question: "Los documentos de control previo desempeñan un papel fundamental en la regulación y supervisión de actividades determinadas y operaciones en diversos sectores de la economía. ¿Cuáles son los documentos de control previo o de acompañamiento en Ecuador?",
+                options: [
+                    "Declaración aduanera y permisos ambientales.",
+                    "Licencias de importación y certificados de calidad.",
+                    "Autorizaciones de obras y certificados de origen.",
+                    "Licencias de comercialización y registros sanitarios."
+                ],
+                correct: 1,
+                explanation: "Licencias de importación y certificados de calidad son ejemplos de documentos de control previo."
+            },
+            {
+                question: "La ________ puede ser presentada en dos formas: física o electrónicamente y el periodo en el que se puede realizar este proceso no puede ser superior a ________ calendario previo a la llegada del medio de transporte, y hasta máximo ___________ calendario siguiente a la fecha de su arribo.",
+                options: [
+                    "DAE, 15 días, 30 días",
+                    "DAE, 7 días, 10 días",
+                    "DAI, 15 días, 30 días",
+                    "DAI, 7 días, 10 días"
+                ],
+                correct: 2,
+                explanation: "La DAI puede presentarse física o electrónicamente, con un plazo de hasta 15 días calendario antes de la llegada y hasta 30 días calendario después."
+            },
+            {
+                question: "¿Cuál es la Base Imponible para el cálculo del FODINFA?",
+                options: [
+                    "FOB",
+                    "CIF",
+                    "CFR",
+                    "EXW"
+                ],
+                correct: 1,
+                explanation: "La base imponible para el cálculo del FODINFA es el valor CIF (Costo, Seguro y Flete)."
+            },
+            {
+                question: "¿Cuál es el período de tiempo para presentar la Declaración Aduanera de Importación en Ecuador antes del transporte?",
+                options: [
+                    "5 días calendario",
+                    "15 días calendario",
+                    "10 días calendario",
+                    "30 días calendario"
+                ],
+                correct: 1,
+                explanation: "El plazo para presentar la DAI antes del transporte es de 15 días calendario."
+            },
+            {
+                question: "El valor en aduana de las mercancías se utiliza para:",
+                options: [
+                    "Calcular los impuestos y aranceles aplicables a las importaciones y se rige por las normas.",
+                    "Calcular los impuestos y aranceles aplicables a las importaciones en el Acuerdo sobre Valoración en Aduana.",
+                    "Impuestos y aranceles aplicables a las importaciones deben ser calculados y se rige por las normas y metodologías establecidas en el Acuerdo sobre Valoración.",
+                    "Los impuestos y aranceles aplicables a las exportaciones a consumo y se rige por las normas y metodologías establecidas en el Acuerdo sobre Valoración en Aduana."
+                ],
+                correct: 2,
+                explanation: "El valor en aduana se utiliza para calcular los impuestos y aranceles de importación, siguiendo las normas del Acuerdo sobre Valoración."
+            },
+            {
+                question: "Qué es una importación?",
+                options: [
+                    "Es la acción de ingresar mercancías extranjeras al país cumpliendo con las formalidades y obligaciones aduaneras, dependiendo del Régimen de Importación al que se haya sido declarado.",
+                    "Es el acto por el cual la autoridad aduanera permite ingresar al país mercancías extrajeras cumpliendo con todas las formalidades aduaneras.",
+                    "Es el régimen aduanero de ingreso de mercancías al país, cuyos procedimientos para su aplicación serán establecidos por el Director General del Servicio Nacional de Aduana del Ecuador.",
+                    "Es el régimen aduanero de ingreso de mercancías al país, cuyos procedimientos para su aplicación serán establecidos por el Director Distrital del Servicio Nacional de Aduana del Ecuador."
+                ],
+                correct: 0,
+                explanation: "La importación es el ingreso de mercancías extranjeras al país, cumpliendo con las formalidades y obligaciones aduaneras del régimen declarado."
+            },
+            {
+                question: "¿Cuáles son los tipos de aforo?",
+                options: [
+                    "Automático, Documental y Físico",
+                    "Automático, Electrónico, Documental, Físico Intrusivo y Físico No Intrusivo.",
+                    "Automático, Documental, Físico y Físico No Intrusivo.",
+                    "Electrónico, Documental, Físico Intrusivo y Físico No Intrusivo."
+                ],
+                correct: 0,
+                explanation: "Los tipos de aforo son Automático, Documental y Físico."
+            },
+            {
+                question: "¿A quién se le denomina consignante o propietario?",
+                options: [
+                    "Importador",
+                    "Exportador",
+                    "Importador y Exportador",
+                    "Dueño de la mercancía"
+                ],
+                correct: 0,
+                explanation: "El consignante o propietario es el importador."
+            },
+            {
+                question: "¿A quién se le denomina consignatario?",
+                options: [
+                    "Importador",
+                    "Exportador",
+                    "Importador y Exportador",
+                    "Dueño de la mercancía"
+                ],
+                correct: 1,
+                explanation: "El consignatario es el exportador."
+            },
+            {
+                question: "¿En el caso de la liquidación y liquidaciones complementarias efectuadas como consecuencia del acto de aforo, cuándo se interrumpe la prescripción?",
+                options: [
+                    "Con la notificación del pago.",
+                    "Con la notificación de la rectificación de tributos",
+                    "Con la notificación del inicio del proceso de control posterior",
+                    "Con la notificación del pago del proceso coactivo."
+                ],
+                correct: 3,
+                explanation: "La prescripción se interrumpe con la notificación del pago del proceso coactivo."
+            },
+            {
+                question: "¿Cuál es el plazo para el pago de declaración aduanera de importación?",
+                options: [
+                    "15 días hábiles antes de la llegada de la mercancía y 30 días hábiles después de la llegada de la mercancía.",
+                    "15 días candelario antes de la llegada de la mercancía y 30 días calendario después de la llegada de la mercancía.",
+                    "Dentro de los 2 días hábiles siguientes a la autorización del pago.",
+                    "Dentro de los 2 días calendario siguientes a la autorización del pago."
+                ],
+                correct: 2,
+                explanation: "El plazo para el pago de la declaración aduanera de importación es dentro de los 2 días hábiles siguientes a la autorización del pago."
+            },
+            {
+                question: "Fecha de embarque: 14 de enero- 20% ad-val//Fecha de declaración: 14 de febrero-15% ad-val//Al 15 de enero se emite una resolución que mi producto requiere DCP INEN. ¿Con cuánto se declaró en la DAI? y ¿Requiere o no DCP a la presentación de la DAI?",
+                options: [
+                    "20% - No requiere",
+                    "20% - Si requiere",
+                    "15% - No requiere",
+                    "15% - Si requiere"
+                ],
+                correct: 2,
+                explanation: "La declaración se hizo con el 15% ad-val (fecha de declaración). El DCP INEN se emitió después de la fecha de embarque pero antes de la declaración, por lo que sí se requiere."
+            },
+            {
+                question: "¿Cuál es la consecuencia si, durante un proceso de verificación posterior, se descubre que el valor de la póliza de seguro de transporte declarada es superior al valor presuntivo establecido en la declaración aduanera en Ecuador?",
+                options: [
+                    "Se mantienen los impuestos declarados y se aplica una multa adicional por la discrepancia.",
+                    "Se ajustarán los impuestos correspondientes sin aplicar sanciones adicionales.",
+                    "Se realiza una rectificación de los impuestos sin perjuicio de las sanciones correspondientes.",
+                    "Se solicitará una nueva declaración aduanera con la corrección del valor de la póliza de seguro."
+                ],
+                correct: 2,
+                explanation: "Se rectifican los impuestos y se aplican sanciones si corresponde."
+            },
+            {
+                question: "La base imponible de los derechos arancelarios es el valor en aduana de las mercancías importadas incluido:",
+                options: [
+                    "El valor de las mercancías, los seguros y los fletes hasta el primer lugar de destino en el país importador.",
+                    "El valor de las mercancías, los impuestos locales y los gastos administrativos.",
+                    "El valor de las mercancías, los descuentos aplicados y los costos de almacenamiento.",
+                    "El valor de las mercancías, los seguros y los fletes hasta el último lugar de destino en el país importado"
+                ],
+                correct: 0,
+                explanation: "La base imponible incluye el valor de las mercancías, seguros y fletes hasta el primer lugar de destino."
+            },
+            {
+                question: "En qué artículo del Reglamento al COPCI nos detalla sobre las Correcciones a la Declaración Aduanera?",
+                options: [
+                    "Art. 68",
+                    "Art. 69",
+                    "Art. 70",
+                    "Art. 71"
+                ],
+                correct: 0,
+                explanation: "El Art. 68 del Reglamento al COPCI detalla las correcciones a la Declaración Aduanera."
+            },
+            {
+                question: "En qué artículo del Reglamento al COPCI nos detalla sobre las Declaraciones Sustitutivas?",
+                options: [
+                    "Art. 68",
+                    "Art. 69",
+                    "Art. 70",
+                    "Art. 71"
+                ],
+                correct: 1,
+                explanation: "El Art. 69 del Reglamento al COPCI detalla las Declaraciones Sustitutivas."
+            },
+            {
+                question: "¿Cómo se perfecciona la obligación aduanera?",
+                options: [
+                    "Con el pago de tributos.",
+                    "Al momento de la aceptación de la declaración aduanera.",
+                    "Al momento del ingreso de las mercancías al territorio aduanero.",
+                    "cuando aduana constate que se generó la misma."
+                ],
+                correct: 1,
+                explanation: "La obligación aduanera se perfecciona al momento de la aceptación de la declaración aduanera."
+            },
+            {
+                question: "¿Cuál es el valor de los títulos de las secciones, capítulos o subcapítulos en la clasificación de mercancías según la Regla 1?",
+                options: [
+                    "Son indispensables para determinar la clasificación de las mercancías legalmente.",
+                    "Tienen un valor indicativo y no pueden deducirse consecuencias jurídicas para la clasificación",
+                    "Son estrictamente jerárquicos y deben ser seguidos por todas las mercancías.",
+                    "Permiten enumerar exhaustivamente todos los artículos incluidos en las partidas."
+                ],
+                correct: 1,
+                explanation: "Según la Regla 1, los títulos tienen un valor indicativo y no son legalmente vinculantes para la clasificación."
+            },
+            {
+                question: "Según la Nota explicativa de la regla 1, ¿cuál es una de las razones por las que no se pueden enumerar completamente todas las mercancías en los títulos?",
+                options: [
+                    "La cantidad de artículos es tan pequeña que se pueden listar fácilmente.",
+                    "La diversidad y el número de artículos hace materialmente imposible englobarlos todos en los títulos",
+                    "Los títulos se actualizan cada año, lo que causa confusión.",
+                    "Existen normativas locales que limitan las mercancías que se pueden incluir."
+                ],
+                correct: 1,
+                explanation: "La gran diversidad y número de artículos hace imposible enumerarlos todos en los títulos."
+            },
+            {
+                question: "¿Qué significa la frase 'si no son contrarias a los textos de dichas partidas y Notas' en el contexto de la clasificación de mercancías?",
+                options: [
+                    "Que cualquier artículo se puede clasificar libremente sin restricciones.",
+                    "Que las reglas de clasificación son solo recomendaciones.",
+                    "Que el texto de las partidas y Notas tiene prioridad sobre otras consideraciones al clasificar mercancías",
+                    "Que las mercancías deben clasificarse según su origen geográfico sin excepciones."
+                ],
+                correct: 2,
+                explanation: "Esta frase indica que el texto de las partidas y Notas es la autoridad principal para la clasificación."
+            },
+            {
+                question: "¿Qué parte de la Regla 1 se encarga de determinar cómo se debe clasificar una mercancía?",
+                options: [
+                    "El texto de las partidas y de las Notas de Sección o Capítulo, seguido de las Reglas 2, 3, 4 y 5 si no son contrarias",
+                    "El valor indicativo de los títulos de las secciones.",
+                    "La clasificación preferida de las mercancías según el criterio comunitario.",
+                    "La aplicación de un sistema informático para la clasificación."
+                ],
+                correct: 0,
+                explanation: "La clasificación se determina por el texto de las partidas y Notas, complementado por las Reglas 2 a 5."
+            },
+            {
+                question: "¿Cuál es el propósito de la Nomenclatura según lo indicado en la Nota Explicativa I de la Regla 1?",
+                options: [
+                    "Presentar de manera simplificada las mercancías para facilitar el comercio internacional y asegurar una clasificación fácil que esté ligada a la economía del país.",
+                    "Ofrecer una guía completa que incluya todos los artículos posibles dentro de cada categoría, a fin de evitar confusiones en la clasificación de mercancías a nivel internacional.",
+                    "Asegurar que todos los productos sean clasificados por el estado de desarrollo tecnológico al que pertenecen dentro del comercio internacional.",
+                    "Agrupar sistemáticamente las mercancías objeto de comercio internacional en secciones, capítulos y subcapítulos, aunque no siempre sea posible enumerar completamente todos los artículos por la diversidad y número que existen"
+                ],
+                correct: 3,
+                explanation: "El propósito es agrupar sistemáticamente las mercancías, aunque la exhaustividad no sea posible en los títulos."
+            },
+            {
+                question: "Al aplicar la Regla 3c, si dos partidas tienen el mismo nivel de especificidad en su descripción, ¿qué criterio adicional se puede considerar para desempatar?",
+                options: [
+                    "El valor unitario de la mercancía.",
+                    "El país de origen de la mercancía.",
+                    "Las Notas Explicativas del Sistema Armonizado",
+                    "La opinión del importador sobre la clasificación más adecuada."
+                ],
+                correct: 2,
+                explanation: "Las Notas Explicativas del Sistema Armonizado pueden ofrecer orientación adicional para desempatar."
+            },
+            {
+                question: "Al aplicar la Regla 3c, ¿qué criterio se utiliza para seleccionar la partida correcta?",
+                options: [
+                    "El valor comercial de la mercancía.",
+                    "El material principal del que está compuesta.",
+                    "El uso final al que se destina la mercancía.",
+                    "El orden numérico de las partidas"
+                ],
+                correct: 3,
+                explanation: "La Regla 3c establece que se clasifica en la última partida por orden numérico entre las igualmente aplicables."
+            },
+            {
+                question: "Un producto podría clasificarse, en principio, en las partidas 8471 (máquinas para trabajar el metal) y 8473 (herramientas máquina para trabajar la madera). Si al aplicar las Reglas 3a y 3b no se logra desempatar, ¿en cuál partida se clasificaría según la Regla 3c?",
+                options: [
+                    "En la partida 8471, ya que las máquinas para trabajar el metal suelen ser más complejas.",
+                    "En la partida 8473, si el producto está diseñado principalmente para trabajar la madera.",
+                    "En la partida que genere el menor arancel para el importador.",
+                    "En la partida 8473, ya que aparece después de la 8471 en el orden numérico del Sistema Armonizado"
+                ],
+                correct: 3,
+                explanation: "Según la Regla 3c, se clasifica en la última partida por orden numérico, que en este caso es la 8473."
+            },
+            {
+                question: "Un producto podría clasificarse, en principio, en las partidas 6210 (prendas de vestir de punto) o 6211 (prendas de vestir, excepto las de punto). Si al aplicar las Reglas 3a y 3b no se logra desempatar, ¿en cuál partida se clasificaría según la Regla 3c?",
+                options: [
+                    "En la partida 6210, si la prenda está elaborada con un solo tipo de hilo.",
+                    "En la partida 6211, si la prenda tiene aplicaciones de otros materiales.",
+                    "En la partida 6211, ya que aparece después de la 6210 en el orden numérico del Sistema Armonizado",
+                    "Dependerá del tamaño y forma de la prenda."
+                ],
+                correct: 2,
+                explanation: "La Regla 3c indica que se clasifica en la última partida por orden numérico, que es la 6211."
+            },
+            {
+                question: "¿En qué casos la aplicación estricta de la Regla 3c podría llevar a resultados contrarios a la intención del Sistema Armonizado?",
+                options: [
+                    "Cuando la mercancía es una mezcla de materiales de diferentes partidas.",
+                    "Cuando la mercancía tiene un uso principal que no corresponde a la partida asignada por la Regla 3c.",
+                    "Cuando la aplicación literal de la regla conduce a una clasificación absurda o económicamente inviable",
+                    "Cuando la mercancía es nueva y no existe una partida específica para ella."
+                ],
+                correct: 2,
+                explanation: "La aplicación literal de la Regla 3c podría ser problemática si lleva a una clasificación ilógica o inviable."
+            },
+            {
+                question: "En el contexto de la Regla de Interpretación 2A, ¿cuál es la importancia de las 'características esenciales' en la clasificación de un artículo incompleto?",
+                options: [
+                    "Las características esenciales determinan si un artículo incompleto puede clasificarse en una partida diferente a la del artículo completo.",
+                    "Las características esenciales solo son relevantes para los artículos que están completamente ensamblados.",
+                    "Las características esenciales permiten que un artículo incompleto se clasifique como si fuera un artículo completo en la partida correspondiente",
+                    "Las características esenciales no se consideran en la clasificación de artículos incompletos."
+                ],
+                correct: 2,
+                explanation: "Las características esenciales permiten clasificar un artículo incompleto como si fuera completo si ya posee la función principal."
+            },
+            {
+                question: "Un fabricante importa partes de un vehículo que se encuentran sin ensamblar. Según la Regla de Interpretación 2A, ¿cómo deben clasificarse estas partes en términos arancelarios?",
+                options: [
+                    "Como partes individuales, bajo diferentes partidas según su naturaleza.",
+                    "Como un conjunto de partes, pero sin relación con el vehículo completo.",
+                    "No es posible clasificarlas hasta que estén completamente ensambladas.",
+                    "Como el vehículo completo, siempre y cuando las partes representen las características esenciales del vehículo"
+                ],
+                correct: 3,
+                explanation: "Si las partes sin ensamblar ya tienen las características esenciales del vehículo, se clasifican como el vehículo completo."
+            },
+            {
+                question: "En el contexto de la regla 3a: ¿Qué ocurre cuando dos o más partidas se refieren a diferentes materias que constituyen un producto mezclado o un artículo compuesto?",
+                options: [
+                    "La partida que describe de manera más precisa o completa tendrá prioridad sobre las demás.",
+                    "Las partidas deben considerarse igualmente específicas, incluso si una describe el producto con mayor precisión",
+                    "La partida que se refiera a la mayor cantidad de materias constituyentes del producto tendrá prioridad.",
+                    "Se debe seleccionar la partida que esté más cercana al inicio del documento."
+                ],
+                correct: 1,
+                explanation: "Cuando varias partidas se refieren a diferentes materias de un producto mezclado, se consideran igualmente específicas."
+            },
+            {
+                question: "Según la Regla de Interpretación 2A, ¿cuál de los siguientes ejemplos puede clasificarse bajo la misma partida que el artículo terminado?",
+                options: [
+                    "Un televisor sin pantalla, pero con todos los demás componentes ensamblados.",
+                    "Un vehículo con el motor pero sin ruedas ni puertas.",
+                    "Una bicicleta en partes individuales sin ensamblar.",
+                    "Un computador portátil sin teclado, pero con todos los componentes internos funcionando"
+                ],
+                correct: 3,
+                explanation: "Un computador portátil sin teclado pero funcionalmente completo se clasifica como el artículo terminado."
+            },
+            {
+                question: "¿Cuál es la condición que deben tener los juegos o surtidos acondicionados para la venta al por menor, para la aplicación de la regla general interpretativa 3B?",
+                options: [
+                    "Que estén constituidas por lo menos por dos artículos diferentes que, en principio, puedan clasificarse en partidas distintas. No se consideran como un juego o surtido, a efectos de esta Regla, por ejemplo, seis tenedores de ―fondue”.",
+                    "Que estén constituidas por productos o artículos que se presenten juntos para la satisfacción de una necesidad específica o el ejercicio de una actividad determinada.",
+                    "Que estén acondicionadas de modo que puedan venderse directamente a los utilizadores sin reacondicionar (por ejemplo, cajas, cofres, panoplias).",
+                    "Todas las anteriores"
+                ],
+                correct: 3,
+                explanation: "Para la Regla 3B, los juegos o surtidos deben cumplir con todas las condiciones mencionadas: al menos dos artículos diferentes, presentados para una necesidad específica, y acondicionados para la venta al por menor."
+            },
+            {
+                question: "En base a la aplicación de la Regla general interpretativa 3b, ¿En que partida se debería clasificar el siguiente enunciado? Los juegos de dibujo compuestos por una regla (partida 90.17), un círculo de cálculo (transportador) (partida 90.17), un compás (partida 90.17), un lápiz (partida 96.09) y un sacapuntas (partida 82.14), que se presenten en un estuche de plástico (partida 42.02):",
+                options: [
+                    "Partida 90.17",
+                    "Partida 96.09.",
+                    "Partida 82.14.",
+                    "Partida 42.02."
+                ],
+                correct: 0,
+                explanation: "Según la Regla 3b, se clasifica por el artículo que confiere el carácter esencial, que en este caso son los instrumentos de dibujo de la partida 90.17."
+            },
+            {
+                question: "Complete. La regla general interpretativa 3b, determina que, la clasificación de las mercancías debe hacerse según la materia o el artículo que _______",
+                options: [
+                    "Tenga la partida más específica.",
+                    "Confiera el carácter esencial",
+                    "Se encuentre en la última partida entre las susceptibles de tenerse en cuenta.",
+                    "Sea análoga con otra materia o artículo."
+                ],
+                correct: 1,
+                explanation: "La Regla 3b establece que la clasificación se basa en la materia o artículo que confiere el carácter esencial al conjunto."
+            },
+            {
+                question: "¿Cuál es la condición para que los elementos que son separables sean considerados para la aplicación de la regla general interpretativa 3b?",
+                options: [
+                    "Que estos elementos estén adaptados unos a otros y sean complementarios los unos de los otros y que unidos constituyan un todo que no pueda venderse normalmente por elementos separados",
+                    "Que estos elementos estén separados unos de otros y sean complementarios los unos de los otros y que unidos constituyan un todo que no pueda venderse normalmente por elementos separados.",
+                    "Que estos elementos estén separados unos de otros y no sean complementarios los unos de los otros y que unidos constituyan un todo que pueda venderse normalmente por elementos separados.",
+                    "Que estos elementos estén adaptados unos a otros y sean complementarios los unos de los otros y que unidos constituyan un todo que pueda venderse normalmente por elementos separados."
+                ],
+                correct: 0,
+                explanation: "Los elementos separables deben estar adaptados y ser complementarios, formando un todo que no se vende por separado."
+            },
+            {
+                question: "Los productos alimenticios presentados conjuntamente que comprendan, por ejemplo: - camarones (partida 16.05), paté de hígado (partida 16.02), queso (partida 04.06), tiras (lonchas) de panceta (partida 16.02) y salchichas llamadas cóctel (partida 16.01), que se presentan cada uno en una lata. ¿Pueden ser considerados para aplicación de la regla general interpretativa 3B?",
+                options: [
+                    "No, porque no se consideran juegos o surtidos",
+                    "Si, siempre y cuando se presenten en un mismo envase.",
+                    "No, porque la regla general interpretativa 3b no considera productos alimenticios.",
+                    "Si, siempre y cuando en su totalidad sea considerado para la venta al por menor."
+                ],
+                correct: 0,
+                explanation: "Estos productos alimenticios no se consideran juegos o surtidos para la Regla 3B porque no están destinados a satisfacer una necesidad específica o actividad determinada como un conjunto."
+            },
+            {
+                question: "¿Qué impacto tiene la aplicación de la Regla de Interpretación 2A en el cálculo de aranceles aduaneros para un artículo incompleto pero esencialmente terminado?",
+                options: [
+                    "El arancel se aplica solo a las partes individuales.",
+                    "El arancel se calcula sobre el artículo completo, considerando sus partes esenciales",
+                    "Se otorga una exención arancelaria hasta que el artículo esté completo.",
+                    "No se aplica ningún arancel hasta que el artículo esté ensamblado."
+                ],
+                correct: 1,
+                explanation: "La Regla 2A permite que el arancel se calcule sobre el valor del artículo completo si las partes esenciales están presentes."
+            },
+            {
+                question: "Una maquinaria industrial se presenta en la aduana en varios envíos separados, pero todas las piezas están destinadas a ensamblarse en una sola unidad. ¿Cómo se clasificaría esta maquinaria?",
+                options: [
+                    "Como partes individuales.",
+                    "Como maquinaria incompleta.",
+                    "Como una unidad completa, aunque se presente desmontada.",
+                    "No se puede clasificar hasta que se ensamblen todas las partes."
+                ],
+                correct: 2,
+                explanation: "Si las piezas forman una unidad completa al ensamblarse, se clasifican como la maquinaria completa."
+            },
+            {
+                question: "¿Cuándo y en qué situaciones específicas se debe aplicar la Regla General 4?",
+                options: [
+                    "Se aplica cuando las mercancías no se pueden clasificar claramente por su descripción en el arancel.",
+                    "Se utiliza cuando las mercancías no están mencionadas específicamente en ninguna partida.",
+                    "Se recurre a esta regla sólo cuando las mercancías tienen características mixtas que complican su clasificación.",
+                    "Se aplica cuando las Reglas 1, 2 y 3 no son suficientes para determinar la clasificación de una mercancía"
+                ],
+                correct: 3,
+                explanation: "La Regla 4 es una regla residual, se aplica cuando las reglas anteriores no permiten una clasificación."
+            },
+            {
+                question: "Para la clasificación de mercancías, ¿A que se hace referencia cuando se menciona “la partida que tiene mayor analogía” ?",
+                options: [
+                    "Se elige la partida basada en el precio de la mercancía",
+                    "Se selecciona la partida que tenga más en común en términos de denominación, características y utilización",
+                    "Se clasifica en la partida que tiene la misma marca comercial.",
+                    "Se opta por la partida con la mayor cantidad de productos relacionados."
+                ],
+                correct: 1,
+                explanation: "La mayor analogía se refiere a la partida que comparte más similitudes en denominación, características y utilización."
+            },
+            {
+                question: "¿Cómo se determina cuál partida tiene mayor analogía con una mercancía afectada bajo la Regla General 4?",
+                options: [
+                    "Comparando la cantidad de mercancía.",
+                    "Evaluando el costo de importación.",
+                    "Comparando con otras mercancías similares basándose en la denominación, características y utilización",
+                    "Revisando la fecha de fabricación."
+                ],
+                correct: 2,
+                explanation: "Se determina comparando la mercancía con otras similares en denominación, características y utilización."
+            },
+            {
+                question: "¿Qué aspecto no se menciona como criterio para definir la mayor analogía en la clasificación de mercancías?",
+                options: [
+                    "Denominación.",
+                    "Características.",
+                    "Utilización.",
+                    "Marca comercial"
+                ],
+                correct: 3,
+                explanation: "La marca comercial no es un criterio para definir la mayor analogía en la clasificación arancelaria."
+            },
+            {
+                question: "¿Qué se debe hacer con las mercancías que no pueden clasificarse utilizando las reglas anteriores según la Regla General 4?",
+                options: [
+                    "Se clasifican en una categoría general.",
+                    "Se comparan con mercancías similares y se asignan a la partida que tenga mayor analogía",
+                    "Se descartan del sistema arancelario.",
+                    "Se envían a una revisión adicional para una nueva clasificación."
+                ],
+                correct: 1,
+                explanation: "Las mercancías no clasificables por las reglas anteriores se asignan a la partida con mayor analogía."
+            },
+            {
+                question: "La Regla 5a establece una serie de criterios que deben cumplirse simultáneamente para que un estuche sea clasificado junto con el artículo que contiene. ¿Cuál de las siguientes opciones describe con mayor precisión la razón por la cual un estuche podría ser excluido de esta clasificación?",
+                options: [
+                    "Porque el continente es susceptible de uso prolongado, diseñado para proteger el artículo.",
+                    "Porque el continente se presenta por separado del artículo y sigue su propio régimen arancelario.",
+                    "Porque el continente está hecho a la medida del artículo, permitiendo que este encuentre su lugar exacto.",
+                    "Porque el estuche, además de estar especialmente preparado, confiere al conjunto el carácter esencial"
+                ],
+                correct: 3,
+                explanation: "Un estuche se excluye si confiere el carácter esencial al conjunto, es decir, si su valor o importancia supera la del contenido."
+            },
+            {
+                question: "En el contexto de la Regla 5a, ¿cómo se define y diferencia un continente de un embalaje corriente, y cuál de las siguientes características NO es relevante para hacer esta distinción?",
+                options: [
+                    "El continente debe estar diseñado para un uso prolongado, especialmente en cuanto a su resistencia y acabado.",
+                    "El continente debe tener una función principal de proteger el artículo durante su transporte o almacenamiento.",
+                    "El continente debe estar concebido para un uso de corta duración y ser desechable después de cumplir su función",
+                    "El continente debe estar especialmente preparado para alojar un artículo específico, permitiendo su colocación exacta."
+                ],
+                correct: 2,
+                explanation: "La característica de ser de corta duración y desechable es propia de un embalaje corriente, no de un continente según la Regla 5a."
+            },
+            {
+                question: "La Regla 5a menciona que ciertos continentes, aunque estén envasados por separado, pueden ser clasificados junto con el artículo que contienen. ¿Cuál de los siguientes escenarios representaría una excepción a esta regla, resultando en la clasificación del continente bajo su propio régimen?",
+                options: [
+                    "Un estuche para una joya que se presenta en un paquete separado de la joya, pero que fue diseñado específicamente para ella.",
+                    "Un estuche para una máquina de afeitar eléctrica que, aunque no está dentro del mismo paquete, se presenta en el mismo embarque que la máquina.",
+                    "Una funda para un instrumento musical que se envasa separadamente del instrumento por razones de transporte, pero que fue fabricada a medida para este.",
+                    "Un bote decorativo de cerámica que contiene caramelos, donde el bote confiere al conjunto un carácter esencial"
+                ],
+                correct: 3,
+                explanation: "Si el bote decorativo confiere el carácter esencial al conjunto (por su valor o diseño), se clasifica por separado."
+            },
+            {
+                question: "¿Cuál de los siguientes continentes sería excluido de la clasificación junto con su contenido debido a que confiere al conjunto un carácter esencial, y por qué?",
+                options: [
+                    "Estuche para gemelos, ya que está específicamente diseñado para estos y no confiere al conjunto un carácter esencial.",
+                    "Funda para instrumentos de música, debido a su durabilidad y ajuste preciso al instrumento.",
+                    "Bote de plata para té, porque además de contener el té, aporta un valor significativo en términos de su material y diseño",
+                    "Estuche para una escopeta, que protege y asegura la escopeta durante su transporte y almacenamiento."
+                ],
+                correct: 2,
+                explanation: "El bote de plata para té confiere un carácter esencial por su valor intrínseco y diseño, lo que lo excluye de clasificarse con el té."
+            },
+            {
+                question: "Un conjunto de binoculares se presenta con un estuche de cuero diseñado específicamente para protegerlos durante su transporte. El estuche, aunque resistente, no tiene un valor significativo en comparación con los binoculares. ¿Cómo debe clasificarse este conjunto según la Regla 5a?",
+                options: [
+                    "El estuche debe clasificarse por separado porque es de cuero.",
+                    "El estuche debe clasificarse junto con los binoculares, ya que no confiere al conjunto el carácter esencial",
+                    "El conjunto debe clasificarse como equipo óptico debido a la función del estuche.",
+                    "Los binoculares deben clasificarse por separado debido a la baja durabilidad del estuche."
+                ],
+                correct: 1,
+                explanation: "El estuche se clasifica con los binoculares porque no les confiere el carácter esencial y está diseñado para ellos."
+            },
+            {
+                question: "Según las Notas Explicativas de la Regla General 5b, ¿cuál de los siguientes ejemplos sería un envase clasificado por separado de las mercancías que contiene?",
+                options: [
+                    "Una caja de cartón desechable que contiene zapatos.",
+                    "Un barril de metal retornable que contiene aceite",
+                    "Un estuche de plástico de un solo uso para joyería.",
+                    "Una bolsa de papel que contiene harina."
+                ],
+                correct: 1,
+                explanation: "Un barril de metal retornable es un envase reutilizable y, por lo tanto, se clasifica por separado."
+            },
+            {
+                question: "Las Notas Explicativas de la Regla General 5b indican que los envases reutilizables se clasifican por separado de las mercancías que contienen. ¿Cuál de los siguientes envases NO se clasificaría por separado?",
+                options: [
+                    "Un contenedor de vidrio retornable para bebidas.",
+                    "Un barril de madera utilizado repetidamente para transportar vino.",
+                    "Un estuche metálico reutilizable que contiene herramientas.",
+                    "Una caja de cartón desechable que contiene alimentos"
+                ],
+                correct: 3,
+                explanation: "Una caja de cartón desechable no es reutilizable y se clasifica con su contenido."
+            },
+            {
+                question: "Según las Notas Explicativas de la Regla General 5b, ¿en qué caso un envase se clasifica junto con las mercancías que contiene?",
+                options: [
+                    "Cuando es un envase de lujo.",
+                    "Cuando es reutilizable.",
+                    "Cuando no tiene un valor comercial por sí mismo",
+                    "Cuando se usa exclusivamente para el transporte de mercancías peligrosas."
+                ],
+                correct: 2,
+                explanation: "Un envase se clasifica con su contenido si no tiene un valor comercial significativo por sí mismo."
+            },
+            {
+                question: "De acuerdo con las Notas Explicativas de la Regla General 5b, ¿cómo se clasifica un envase reutilizable que contiene un perfume?",
+                options: [
+                    "Se clasifica por separado del perfume",
+                    "Se clasifica junto con el perfume.",
+                    "Se clasifica solo si está hecho de materiales reciclables.",
+                    "No se clasifica, ya que es un artículo de lujo"
+                ],
+                correct: 0,
+                explanation: "Los envases reutilizables, como un frasco de perfume de lujo, se clasifican por separado de su contenido."
+            },
+            {
+                question: "Las Notas Explicativas de la Regla General 5b mencionan que los envases que se comercializan habitualmente con las mercancías se clasifican junto con ellas. ¿Cuál de los siguientes ejemplos ilustra este caso?",
+                options: [
+                    "Un estuche de cuero que contiene un reloj de lujo",
+                    "Un contenedor de acero inoxidable reutilizable que contiene leche.",
+                    "Un saco de yute reutilizable que contiene granos.",
+                    "Una caja de madera reutilizable para herramientas."
+                ],
+                correct: 0,
+                explanation: "Un estuche de cuero para un reloj de lujo se comercializa habitualmente con el reloj y se clasifica junto con él."
+            },
+            {
+                question: "¿Cuál es la secuencia correcta que debe seguirse al clasificar una mercancía utilizando la Regla 6 cuando una partida tiene subpartidas tanto de un guión (nivel 1) como de dos guiones (nivel 2)?",
+                options: [
+                    "Comparar primero las subpartidas de dos guiones y luego elegir la subpartida de un guión que mejor se ajuste a la descripción de la mercancía.",
+                    "Comparar todas las subpartidas de un guión y de dos guiones simultáneamente, eligiendo la que mejor se ajuste a la descripción de la mercancía.",
+                    "Comparar y seleccionar primero la subpartida de un guión más específica, y solo después considerar las subpartidas de dos guiones bajo esta",
+                    "Elegir directamente la subpartida de dos guiones más específica, sin considerar las subpartidas de un guión."
+                ],
+                correct: 2,
+                explanation: "La Regla 6 establece que la clasificación se hace primero a nivel de un guión y luego, dentro de esa, a nivel de dos guiones."
+            },
+            {
+                question: "En el contexto de la Regla 6, si una Nota de subpartida es incompatible con una Nota de Capítulo, ¿qué sucede con la interpretación de las subpartidas?",
+                options: [
+                    "La Nota de Capítulo siempre prevalece sobre la Nota de subpartida, invalidando la clasificación bajo esa subpartida.",
+                    "La Nota de subpartida prevalece y se aplica exclusivamente para la interpretación de las subpartidas afectadas",
+                    "Ambas Notas se aplican conjuntamente para llegar a una conclusión combinada.",
+                    "Se deben ignorar las Notas de subpartida y proceder según las Reglas 1 a 5."
+                ],
+                correct: 1,
+                explanation: "La Nota de subpartida prevalece para la interpretación de las subpartidas afectadas, incluso si es incompatible con una Nota de Capítulo."
+            },
+            {
+                question: "¿Qué principio guía la limitación del alcance de las subpartidas con dos guiones según la Nota Explicativa de la Regla 6?",
+                options: [
+                    "Las subpartidas con dos guiones pueden ampliar el alcance de la subpartida con un guión a la que pertenecen.",
+                    "El alcance de las subpartidas con dos guiones debe estar estrictamente contenido dentro del ámbito definido por la subpartida con un guión a la que pertenecen",
+                    "Las subpartidas con dos guiones pueden aplicar cualquier criterio siempre que sea consistente con la partida principal.",
+                    "Las subpartidas con dos guiones son independientes y no necesitan considerar las subpartidas con un guión."
+                ],
+                correct: 1,
+                explanation: "El alcance de las subpartidas de dos guiones está limitado por el ámbito de la subpartida de un guión a la que pertenecen."
+            },
+            {
+                question: "¿Cómo debe manejarse la clasificación de una mercancía cuando hay discrepancias entre la especificidad de las subpartidas de un guión (nivel 1) según la Regla 6?",
+                options: [
+                    "La mercancía se clasifica según la subpartida de un guión que tenga la descripción más específica en función del texto de la partida principal",
+                    "Se debe clasificar la mercancía según la subpartida de un guión con el alcance más amplio, para incluir todas las posibles aplicaciones.",
+                    "La elección de la subpartida de un guión se hace primero considerando las subpartidas de dos guiones para garantizar una clasificación más específica.",
+                    "Las subpartidas de un guión más generales deben ser consideradas antes de las más específicas para evitar errores en la clasificación."
+                ],
+                correct: 0,
+                explanation: "Se clasifica según la subpartida de un guión que sea más específica en relación con el texto de la partida principal."
+            },
+            {
+                question: "¿Cuál es el propósito principal de la Regla de Interpretación 2A en el contexto de la clasificación arancelaria internacional?",
+                options: [
+                    "Evitar que productos incompletos sean gravados con aranceles más altos al clasificarlos como productos terminados.",
+                    "Asegurar que todas las mercancías, independientemente de su estado, se clasifiquen de manera uniforme en todas las aduanas.",
+                    "Facilitar la clasificación de mercancías incompletas como si fueran terminadas, simplificando los procesos aduaneros",
+                    "Garantizar que las mercancías incompletas o no ensambladas se clasifiquen en partidas separadas de las de los productos terminados."
+                ],
+                correct: 2,
+                explanation: "La Regla 2A busca simplificar la clasificación permitiendo que artículos incompletos o sin montar se clasifiquen como terminados."
+            },
+            {
+                question: "¿Cuál es la implicación de la Nota de subpartida 2 del Capítulo 71 en relación con la Regla 6, y cómo afecta la clasificación de las subpartidas 7110.11 y 7110.19?",
+                options: [
+                    "La Nota de subpartida 2 permite la clasificación de platino en cualquier subpartida de la partida 7110, independientemente de las otras Notas de Capítulo.",
+                    "La Nota de subpartida 2 modifica el alcance del término 'platino', permitiendo una interpretación que excluye la aplicación de la Nota 4 B. del Capítulo 71 para las subpartidas 7110.11 y 7110.19",
+                    "La Nota de subpartida 2 debe ser ignorada cuando clasifique bajo la partida 7110, ya que la Nota 4 B. del Capítulo 71 tiene precedencia absoluta.",
+                    "La Nota de subpartida 2 amplía el alcance del término 'platino' para incluir otros metales, afectando la clasificación en las subpartidas 7110.11 y 7110.19."
+                ],
+                correct: 1,
+                explanation: "La Nota de subpartida 2 del Capítulo 71 tiene un efecto específico sobre la definición de 'platino' para esas subpartidas, prevaleciendo sobre la Nota 4 B. del Capítulo 71."
+            }
+        ];
+
+        let currentQuestionIndex = 0;
+        let score = 0;
+        let selectedAnswer = null;
+        let isAnswered = false;
+
+        // Initialize exam
+        function initializeExam() {
+            currentQuestionIndex = 0;
+            score = 0;
+            selectedAnswer = null;
+            isAnswered = false;
+            document.getElementById('totalQuestions').textContent = questions.length;
+            showQuestion();
+        }
+
+        // Show current question
+        function showQuestion() {
+            if (currentQuestionIndex >= questions.length) {
+                showResults();
+                return;
+            }
+
+            const question = questions[currentQuestionIndex];
+            const questionContainer = document.getElementById('questionContainer');
+            
+            // Reset state
+            selectedAnswer = null;
+            isAnswered = false;
+            document.getElementById('continueBtn').disabled = true;
+            document.getElementById('feedbackContainer').style.display = 'none';
+
+            // Update progress
+            updateProgress();
+
+            // Update question content
+            document.getElementById('questionTitle').textContent = question.question;
+            
+            // Handle image (if any question had an image, it would be set here)
+            const questionImage = document.getElementById('questionImage');
+            if (question.hasImage) { // Assuming 'hasImage' property in question object
+                questionImage.src = question.imageSrc; // Assuming 'imageSrc' property for image URL
+                questionImage.style.display = 'block';
+            } else {
+                questionImage.style.display = 'none';
+            }
+
+            // Create options
+            const optionsContainer = document.getElementById('optionsContainer');
+            optionsContainer.innerHTML = '';
+
+            question.options.forEach((option, index) => {
+                const optionButton = document.createElement('button');
+                optionButton.className = 'option-button w-full p-4 text-left bg-gray-50 hover:bg-gray-100 border-2 border-gray-200 rounded-lg font-medium text-gray-700';
+                optionButton.innerHTML = `<span class="font-bold text-blue-600">${String.fromCharCode(65 + index)}.</span> ${option}`;
+                optionButton.onclick = () => selectAnswer(index, optionButton);
+                optionsContainer.appendChild(optionButton);
+            });
+
+            // Trigger animation
+            questionContainer.style.opacity = '0';
+            setTimeout(() => {
+                questionContainer.style.opacity = '1';
+            }, 100);
+        }
+
+        // Select answer
+        function selectAnswer(answerIndex, buttonElement) {
+            if (isAnswered) return;
+
+            selectedAnswer = answerIndex;
+            isAnswered = true;
+
+            const question = questions[currentQuestionIndex];
+            const isCorrect = answerIndex === question.correct;
+
+            // Disable all option buttons and show results
+            const optionButtons = document.querySelectorAll('.option-button');
+            optionButtons.forEach((btn, index) => {
+                btn.classList.add('disabled-option');
+                btn.onclick = null;
+                
+                if (index === question.correct) {
+                    btn.classList.remove('bg-gray-50', 'hover:bg-gray-100', 'border-gray-200');
+                    btn.classList.add('correct-answer', 'text-white');
+                } else if (index === answerIndex && !isCorrect) {
+                    btn.classList.remove('bg-gray-50', 'hover:bg-gray-100', 'border-gray-200');
+                    btn.classList.add('incorrect-answer', 'text-white');
+                }
+            });
+
+            // Show feedback
+            const feedbackContainer = document.getElementById('feedbackContainer');
+            const feedbackText = document.getElementById('feedbackText');
+            const explanationText = document.getElementById('explanationText');
+
+            if (isCorrect) {
+                score++;
+                feedbackContainer.className = 'mt-6 p-4 rounded-lg bg-green-100 border border-green-300';
+                feedbackText.className = 'font-medium text-green-800';
+                feedbackText.textContent = '¡Correcto!';
+                explanationText.className = 'mt-2 text-sm text-green-700';
+            } else {
+                feedbackContainer.className = 'mt-6 p-4 rounded-lg bg-red-100 border border-red-300';
+                feedbackText.className = 'font-medium text-red-800';
+                feedbackText.textContent = 'Incorrecto';
+                explanationText.className = 'mt-2 text-sm text-red-700';
+            }
+
+            explanationText.textContent = question.explanation;
+            feedbackContainer.style.display = 'block';
+
+            // Enable continue button
+            document.getElementById('continueBtn').disabled = false;
+        }
+
+        // Continue to next question
+        function continueToNext() {
+            currentQuestionIndex++;
+            showQuestion();
+        }
+
+        // Update progress bar
+        function updateProgress() {
+            const progress = (currentQuestionIndex / questions.length) * 100;
+            document.getElementById('progressBar').style.width = progress + '%';
+            document.getElementById('currentQuestion').textContent = currentQuestionIndex + 1;
+            document.getElementById('progressPercent').textContent = Math.round(progress);
+        }
+
+        // Show results
+        function showResults() {
+            document.getElementById('questionContainer').style.display = 'none';
+            document.getElementById('resultsContainer').style.display = 'block';
+
+            const percentage = Math.round((score / questions.length) * 100);
+            
+            document.getElementById('finalScore').textContent = `${score}/${questions.length}`;
+            document.getElementById('finalPercentage').textContent = `${percentage}%`;
+
+            // Performance message
+            const performanceMessage = document.getElementById('performanceMessage');
+            let message = '';
+            
+            if (percentage >= 90) {
+                message = '¡Excelente! Dominas perfectamente el tema.';
+            } else if (percentage >= 70) {
+                message = '¡Muy bien! Tienes un buen conocimiento del tema.';
+            } else if (percentage >= 50) {
+                message = 'Bien, pero puedes mejorar con más estudio.';
+            } else {
+                message = 'Necesitas estudiar más para dominar el tema.';
+            }
+            
+            performanceMessage.querySelector('p').textContent = message;
+        }
+
+        // Restart exam
+        function restartExam() {
+            document.getElementById('questionContainer').style.display = 'block';
+            document.getElementById('resultsContainer').style.display = 'none';
+            initializeExam();
+        }
+
+        // Event listeners
+        document.getElementById('continueBtn').addEventListener('click', continueToNext);
+
+        // Start exam when page loads
+        document.addEventListener('DOMContentLoaded', initializeExam);
+    </script>
+</body>
+</html>
